@@ -1,0 +1,1662 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<title>Grinchi päikeseloojang & Hawaii võidusõit</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#1b2a6b;--fg:#2b1a3d;--card:#ffffff;--muted:#6b5a80;--btn:#ff4fa3;--line:#e6dcf0;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--card:#2a1a3e;--fg:#f6ecff;--muted:#c3b0da;--line:#43305c}
+}
+:root[data-theme="dark"]{--card:#2a1a3e;--fg:#f6ecff;--muted:#c3b0da;--line:#43305c}
+html{height:100%;background:var(--bg);scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  margin:0;height:100%;background:var(--bg);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent
+}
+#wrap{position:relative;width:100%;height:100%}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{
+  position:absolute;top:0;left:0;right:0;
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;
+  padding:12px 16px;color:#fff;font-weight:800;font-size:20px;
+  text-shadow:0 2px 6px rgba(0,0,0,.65);pointer-events:none;z-index:5
+}
+#hud small{font-size:15px;font-weight:700}
+#raceBar{
+  position:absolute;top:48px;left:50%;transform:translateX(-50%);
+  width:min(320px,84vw);background:rgba(15,10,35,.55);
+  border:2px solid rgba(255,255,255,.45);border-radius:999px;padding:4px 10px;
+  color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;gap:8px;
+  pointer-events:none;z-index:5;backdrop-filter:blur(4px)
+}
+#raceProgWrap{flex:1;height:8px;background:rgba(255,255,255,.25);border-radius:999px;overflow:hidden}
+#raceProg{height:100%;width:0%;background:linear-gradient(90deg,#ffd84a,#ff4fa3);border-radius:999px;transition:width .1s linear}
+#banner{
+  position:absolute;top:92px;left:50%;transform:translateX(-50%);
+  background:linear-gradient(135deg,#ff9a2e,#ff4fa3);color:#fff;
+  padding:8px 18px;border-radius:999px;font-weight:800;font-size:16px;
+  box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none;z-index:6;
+  white-space:nowrap;animation:pop .35s ease-out
+}
+@keyframes pop{from{transform:translate(-50%,-10px) scale(.9);opacity:0}to{transform:translate(-50%,0) scale(1);opacity:1}}
+#ov{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:20px;background:rgba(20,5,35,.48);z-index:10
+}
+.card{
+  background:var(--card);color:var(--fg);border-radius:24px;padding:22px 24px;
+  max-width:350px;width:100%;text-align:center;box-shadow:0 12px 38px rgba(0,0,0,.4)
+}
+.card h1{margin:0 0 8px;font-size:25px;line-height:1.2}
+.card p{margin:6px 0;color:var(--muted);line-height:1.45;font-size:15px}
+.btn{
+  display:block;margin:10px auto 0;padding:12px 24px;border-radius:999px;
+  background:var(--btn);color:#fff;font-weight:800;font-size:18px;cursor:pointer;
+  box-shadow:0 4px 14px rgba(255,79,163,.35);transition:transform .1s
+}
+.btn:active{transform:scale(.97)}
+.btn.hawaii{background:linear-gradient(135deg,#00b4d8,#ff7b00);box-shadow:0 4px 14px rgba(0,180,216,.4)}
+.btn.alt{background:#7b4bd6;box-shadow:0 4px 14px rgba(123,75,214,.35)}
+.btn.dim{background:#9f92b3;box-shadow:none;opacity:.85}
+.pillRow{display:flex;justify-content:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.pill{background:var(--line);color:var(--fg);padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700}
+.hide{display:none!important}
+#shop{
+  position:absolute;left:0;right:0;bottom:0;height:56%;background:var(--card);color:var(--fg);
+  border-radius:24px 24px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.45);
+  display:flex;flex-direction:column;padding:14px 16px 12px;box-sizing:border-box;
+  touch-action:pan-y;z-index:12
+}
+#shop .top{display:flex;justify-content:space-between;align-items:center;font-size:20px;font-weight:800;margin-bottom:8px}
+#tabs{display:flex;gap:8px;margin-bottom:6px}
+#tabs button{flex:1;padding:9px;border:0;border-radius:12px;background:var(--line);color:var(--fg);font-weight:700;font-size:15px;cursor:pointer}
+#tabs button.on{background:var(--btn);color:#fff}
+#list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.hd{font-weight:800;margin:10px 0 4px;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.5px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);gap:8px;font-size:15px}
+.sb{border:0;border-radius:999px;padding:8px 14px;background:var(--btn);color:#fff;font-weight:700;font-size:14px;white-space:nowrap;cursor:pointer}
+.sb.dim{background:#a99bbd}.sb.on{background:#2fa36b}
+#back{margin-top:8px;padding:10px 30px;font-size:17px}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c"></canvas>
+
+  <div id="hud">
+    <span id="hudLeft">Skoor: <span id="sc">0</span></span>
+    <span id="co">🎁 0</span>
+    <small id="bs">Parim: 0</small>
+  </div>
+
+  <div id="raceBar" class="hide">
+    <span id="racePos">Koht: 1./4 🏆</span>
+    <div id="raceProgWrap"><div id="raceProg"></div></div>
+    <span id="raceDist">0m</span>
+  </div>
+
+  <div id="banner" class="hide"></div>
+
+  <div id="ov">
+    <div class="card">
+      <h1 id="t">Grinchi päikeseloojang 🌅</h1>
+      <p id="m">Sõida mööda lumist Hiiumaa teed, korja kingitusi 🎁 ja leia kuldne <b>Hawaii lennupilet ✈️</b>, et võistelda troopilisel rannateel!</p>
+      <div class="pillRow" id="statsRow">
+        <span class="pill" id="ticketPill">✈️ Hawaii piletid: 0</span>
+        <span class="pill" id="winsPill">🏆 Hawaii võidud: 0</span>
+      </div>
+      <p id="h"><b>Juhtimine:</b><br>⬅️ ➡️ vaheta rada &nbsp;|&nbsp; ⬆️ hüppa &nbsp;|&nbsp; ⬇️ pidurda</p>
+      <div class="btn" id="b">Sõida Hiiumaal ❄️</div>
+      <div class="btn hawaii" id="bhawaii">Hawaii võidusõit 🌺 (0 ✈️)</div>
+      <div class="btn alt" id="bshop">Pood 🛍️</div>
+    </div>
+  </div>
+
+  <div id="shop" class="hide">
+    <div class="top"><span>Pood 🛍️</span><span id="sco">🎁 0</span></div>
+    <div id="tabs"><button id="t1" class="on">Riided</button><button id="t2">Auto</button></div>
+    <div id="list"></div>
+    <div class="btn" id="back">Tagasi</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var cv = document.getElementById('c'),
+      ctx = cv.getContext('2d'),
+      wrap = document.getElementById('wrap'),
+      ov = document.getElementById('ov'),
+      shop = document.getElementById('shop'),
+      raceBar = document.getElementById('raceBar'),
+      banner = document.getElementById('banner');
+
+  var elS = document.getElementById('sc'),
+      hudLeft = document.getElementById('hudLeft'),
+      elB = document.getElementById('bs'),
+      elC = document.getElementById('co'),
+      racePosEl = document.getElementById('racePos'),
+      raceProgEl = document.getElementById('raceProg'),
+      raceDistEl = document.getElementById('raceDist');
+
+  var W, H, dpr, hz, baseY, SB, K = 9, DMAX = 1.4, PI = Math.PI;
+
+  /* Mängu olekud: 'hiiumaa', 'fly', 'hawaii' */
+  var world = 'hiiumaa';
+  var running = false, shopOn = false;
+  var score = 0, best = 0, dist = 0, items = [], spawn = 0, last = 0, t0 = 0, off = 0;
+  var runGifts = 0, runShield = 0, flash = 0, turboT = 0, bannerT = 0;
+  var lane = 0, carL = 0, brakeT = 0, mult = 1, jumpH = 0, vy = 0;
+
+  /* Kurvi ja Hawaii võidusõidu muutujad */
+  var curve = 0, curveTarget = 0, curveTimer = 0;
+  var flightT = 0, flightDur = 4.2;
+  var rivals = [], raceGoal = 1350, playerPos = 1;
+
+  /* Salvestamine */
+  var save = {
+    coins: 0,
+    tickets: 0,
+    wins: 0,
+    own: {},
+    eq: { hat: 'santa', gl: 'none', neck: 'none', paint: 'pink', pet: 'none' },
+    up: { jump: 0, magnet: 0, shield: 0 }
+  };
+
+  try {
+    var sv = JSON.parse(localStorage.getItem('grinch-save-v2') || localStorage.getItem('grinch-save'));
+    if (sv) {
+      save.coins = sv.coins || 0;
+      save.tickets = sv.tickets || 0;
+      save.wins = sv.wins || 0;
+      save.own = sv.own || {};
+      for (var k in sv.eq) save.eq[k] = sv.eq[k];
+      for (var u in sv.up) save.up[u] = sv.up[u];
+    }
+  } catch (e) {}
+
+  function persist() {
+    try { localStorage.setItem('grinch-save-v2', JSON.stringify(save)); } catch (e) {}
+  }
+
+  try { best = parseInt(localStorage.getItem('grinch-best'), 10) || 0; } catch (e) {}
+  elB.textContent = 'Parim: ' + best;
+
+  function showBanner(txt, dur) {
+    banner.textContent = txt;
+    banner.classList.remove('hide');
+    bannerT = dur || 2.5;
+  }
+
+  function hudC() {
+    elC.textContent = '🎁 ' + save.coins + (runShield > 0 ? ' 🛡️' + runShield : '') + (turboT > 0 ? ' ⚡' : '');
+  }
+
+  function updateMenuStats() {
+    document.getElementById('ticketPill').textContent = '✈️ Hawaii piletid: ' + save.tickets;
+    document.getElementById('winsPill').textContent = '🏆 Hawaii võidud: ' + save.wins;
+    var hb = document.getElementById('bhawaii');
+    if (save.tickets > 0) {
+      hb.textContent = 'Lenda Hawaiile 🌺 (kasuta 1 ✈️)';
+      hb.classList.remove('dim');
+    } else {
+      hb.textContent = 'Hawaii võidusõit 🌺 (vaja 1 ✈️ teelt)';
+      hb.classList.add('dim');
+    }
+  }
+  hudC();
+  updateMenuStats();
+
+  /* Projektsioon koos dünaamilise kurviga */
+  function S(d) { return 1 / (1 + Math.max(-0.1, d) * K); }
+  function Y(s) { return hz + (baseY - hz) * s; }
+  function curveOffset(s) {
+    // Horisondil (s -> 0) nihkub tee kurvi suunas, auto all (s >= 1) on nihe 0 (väldib negatiivse astme NaN väärtust)
+    var t = Math.max(0, 1 - s);
+    return curve * W * 0.42 * Math.pow(t, 1.85);
+  }
+  function X(l, s) {
+    return W / 2 + l * W * 0.3 * s + curveOffset(s);
+  }
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    W = Math.max(1, wrap.clientWidth || window.innerWidth || 360);
+    H = Math.max(1, wrap.clientHeight || window.innerHeight || 640);
+    cv.width = W * dpr;
+    cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    hz = H * 0.4;
+    baseY = H * 0.86;
+    SB = (H - hz) / (baseY - hz);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  /* Juhtimine: puude + hiir + klaviatuur */
+  var sx = 0, sy = 0, tr = false;
+  function act(dx, dy) {
+    if (!running || world === 'fly') return;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      lane = Math.max(-1, Math.min(1, lane + (dx > 0 ? 1 : -1)));
+    } else if (dy < 0) {
+      if (jumpH === 0 && vy === 0) vy = 2.45 + 0.3 * save.up.jump;
+    } else {
+      brakeT = 1.1;
+    }
+  }
+  function dn(x, y) { sx = x; sy = y; tr = true; }
+  function mv(x, y) {
+    if (!tr) return;
+    var dx = x - sx, dy = y - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 16) return;
+    act(dx, dy);
+    sx = x; sy = y;
+  }
+  wrap.addEventListener('touchstart', function (e) { dn(e.touches[0].clientX, e.touches[0].clientY); e.preventDefault(); }, { passive: false });
+  wrap.addEventListener('touchmove', function (e) { mv(e.touches[0].clientX, e.touches[0].clientY); e.preventDefault(); }, { passive: false });
+  wrap.addEventListener('touchend', function () { tr = false; });
+  wrap.addEventListener('mousedown', function (e) { dn(e.clientX, e.clientY); });
+  wrap.addEventListener('mousemove', function (e) { mv(e.clientX, e.clientY); });
+  window.addEventListener('mouseup', function () { tr = false; });
+
+  window.addEventListener('keydown', function (e) {
+    var k = e.key;
+    if (k === 'ArrowLeft' || k === 'a' || k === 'A') act(-1, 0);
+    if (k === 'ArrowRight' || k === 'd' || k === 'D') act(1, 0);
+    if (k === 'ArrowUp' || k === 'w' || k === 'W' || k === ' ') act(0, -1);
+    if (k === 'ArrowDown' || k === 's' || k === 'S') act(0, 1);
+  });
+
+  [ov, shop].forEach(function (el) {
+    ['touchstart', 'touchmove'].forEach(function (n) {
+      el.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true });
+    });
+  });
+
+  function tap(el, fn) {
+    el.addEventListener('click', fn);
+    el.addEventListener('touchend', function (e) { e.preventDefault(); fn(); }, { passive: false });
+  }
+
+  var bt = document.getElementById('b');
+  var bhawaii = document.getElementById('bhawaii');
+
+  tap(bt, function () { start('hiiumaa'); });
+  tap(bhawaii, function () {
+    if (save.tickets > 0) {
+      save.tickets--;
+      persist();
+      updateMenuStats();
+      startFlight();
+    } else {
+      showBanner('Korja esmalt Hiiumaa teelt kuldne Hawaii pilet ✈️!', 2.6);
+    }
+  });
+
+  function initRivals() {
+    rivals = [
+      { name: 'Surfari-Krabi 🦀', lane: -1, carL: -1, dist: 140, baseSpd: 14.2, col1: '#ff595e', col2: '#b5173a', driver: 'crab', jumpH: 0, vy: 0, aiT: 0.5 },
+      { name: 'Ranna-Pingviin 🐧', lane: 1, carL: 1, dist: 270, baseSpd: 14.9, col1: '#3a86ff', col2: '#1d4ed8', driver: 'penguin', jumpH: 0, vy: 0, aiT: 0.8 },
+      { name: 'Tiki-Kihutaja 🗿', lane: 0, carL: 0, dist: 410, baseSpd: 15.5, col1: '#ffbe0b', col2: '#d97706', driver: 'tiki', jumpH: 0, vy: 0, aiT: 0.3 }
+    ];
+  }
+
+  function start(mode) {
+    if (running || shopOn) return;
+    world = mode || 'hiiumaa';
+    score = 0;
+    dist = 0;
+    items = [];
+    spawn = 0.7;
+    lane = 0;
+    carL = 0;
+    brakeT = 0;
+    mult = 1;
+    jumpH = 0;
+    vy = 0;
+    t0 = 0;
+    runGifts = 0;
+    runShield = save.up.shield;
+    flash = 0;
+    turboT = 0;
+    curve = 0;
+    curveTarget = 0;
+    curveTimer = 1.5;
+
+    if (world === 'hawaii') {
+      initRivals();
+      raceBar.classList.remove('hide');
+      hudLeft.innerHTML = 'Hawaii 🌺 <span id="sc">0</span>m';
+      elS = document.getElementById('sc');
+      showBanner('Aloha! Võidusõit 1350m finišini 🏁', 2.8);
+    } else {
+      raceBar.classList.add('hide');
+      hudLeft.innerHTML = 'Skoor: <span id="sc">0</span>';
+      elS = document.getElementById('sc');
+      showBanner('Otsi teelt kuldset Hawaii piletit ✈️!', 2.6);
+    }
+
+    running = true;
+    ov.classList.add('hide');
+    hudC();
+    last = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  function startFlight() {
+    if (running || shopOn) return;
+    world = 'fly';
+    flightT = 0;
+    running = true;
+    ov.classList.add('hide');
+    raceBar.classList.add('hide');
+    banner.classList.add('hide');
+    last = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  function over(reason, place) {
+    running = false;
+    raceBar.classList.add('hide');
+    banner.classList.add('hide');
+
+    if (world === 'hiiumaa' && score > best) {
+      best = score;
+      try { localStorage.setItem('grinch-best', String(best)); } catch (e) {}
+    }
+    elB.textContent = 'Parim: ' + best;
+    runShield = 0;
+    turboT = 0;
+    hudC();
+
+    var titleEl = document.getElementById('t');
+    var msgEl = document.getElementById('m');
+    document.getElementById('h').classList.add('hide');
+
+    if (reason === 'win') {
+      var rewards = [0, 60, 35, 20, 10];
+      var prize = rewards[place] || 10;
+      save.coins += prize;
+      if (place === 1) save.wins++;
+      persist();
+      hudC();
+      titleEl.textContent = place === 1 ? 'ALOHA! 1. KOHT 🏆🌺' : 'Finiš! ' + place + '. koht 🏁';
+      msgEl.innerHTML = 'Lõpetasid Hawaii võidusõidu <b>' + place + '. kohal</b>!<br>Auhind: <b>+' + prize + ' 🎁</b> ja rajalt korjasid <b>' + runGifts + ' 🎁</b>.';
+      bt.textContent = 'Tagasi Hiiumaale ❄️';
+    } else if (world === 'hawaii') {
+      titleEl.textContent = 'Avarii Hawaii kurvis 💥🌴';
+      msgEl.innerHTML = 'Sõitsid läbi <b>' + Math.floor(dist) + ' m</b> / ' + raceGoal + ' m ja kogusid <b>' + runGifts + ' 🎁</b>.';
+      bt.textContent = 'Sõida Hiiumaal ❄️';
+    } else {
+      titleEl.textContent = 'Mäng läbi 💥';
+      msgEl.innerHTML = 'Skoor: <b>' + score + '</b>' + (score >= best && score > 0 ? ' (uus rekord!)' : ' | Parim: ' + best) + '<br>Kogusid <b>' + runGifts + ' 🎁</b>.';
+      bt.textContent = 'Mängi uuesti ❄️';
+    }
+
+    persist();
+    updateMenuStats();
+    ov.classList.remove('hide');
+    world = 'hiiumaa';
+    idle();
+  }
+
+  /* ==================== POOD ==================== */
+  var CAT = {
+    hat: { n: 'Müts', i: [['santa', 'Jõuluvana müts', 0], ['bunny', 'Jänese kõrvad 🐰', 20], ['crown', 'Kuldkroon 👑', 25], ['top', 'Silinder 🎩', 35], ['none', 'Ilma mütsita', 0]] },
+    gl: { n: 'Prillid', i: [['none', 'Ilma prillideta', 0], ['sun', 'Päikeseprillid 😎', 15], ['heart', 'Südameprillid 💖', 25]] },
+    neck: { n: 'Kaelas', i: [['none', 'Mitte midagi', 0], ['scarf', 'Punane sall 🧣', 15], ['lei', 'Hawaii lillekett 🌺', 20], ['boa', 'Roosa sulgsall', 30]] },
+    pet: { n: 'Seltsiline autos', i: [['none', 'Ilma koerata', 0], ['max', 'Max, pruun koer 🐶', 60]] },
+    paint: { n: 'Auto värv', i: [['pink', 'Sädelev roosa', 0], ['teal', 'Turkiis', 40], ['blue', 'Sinine', 40], ['purple', 'Lilla', 50], ['red', 'Punane', 60], ['gold', 'Kuld', 80]] }
+  };
+  var UP = {
+    jump: ['Hüppejõud', [25, 50, 90]],
+    magnet: ['Kingituste magnet', [25, 50, 90]],
+    shield: ['Kilp (kaitseb löögi eest)', [40, 90]]
+  };
+  var tab = 1, list = document.getElementById('list');
+  function sbtn(a, s, i, txt, c) {
+    return '<button class="sb ' + (c || '') + '" data-a="' + a + '" data-s="' + s + '" data-i="' + i + '">' + txt + '</button>';
+  }
+  function render() {
+    var h = '';
+    document.getElementById('sco').textContent = '🎁 ' + save.coins;
+    document.getElementById('t1').className = tab === 1 ? 'on' : '';
+    document.getElementById('t2').className = tab === 2 ? 'on' : '';
+    function sec(k) {
+      var c = CAT[k];
+      h += '<div class="hd">' + c.n + '</div>';
+      c.i.forEach(function (it) {
+        var own = it[2] === 0 || save.own[k + ':' + it[0]], eq = save.eq[k] === it[0];
+        h += '<div class="row"><span>' + it[1] + '</span>' + (eq ? '<button class="sb on">Kantud ✓</button>' : own ? sbtn('eq', k, it[0], 'Kanna') : sbtn('buy', k, it[0], 'Osta ' + it[2] + ' 🎁', save.coins < it[2] ? 'dim' : '')) + '</div>';
+      });
+    }
+    if (tab === 1) { sec('hat'); sec('gl'); sec('neck'); }
+    else {
+      sec('pet'); sec('paint');
+      h += '<div class="hd">Uuendused</div>';
+      for (var k in UP) {
+        var lv = save.up[k], p = UP[k][1];
+        h += '<div class="row"><span>' + UP[k][0] + ' ' + lv + '/' + p.length + '</span>' + (lv >= p.length ? '<button class="sb on">Max ✓</button>' : sbtn('up', k, 0, 'Osta ' + p[lv] + ' 🎁', save.coins < p[lv] ? 'dim' : '')) + '</div>';
+      }
+    }
+    list.innerHTML = h;
+  }
+  list.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b || !b.dataset.a) return;
+    var a = b.dataset.a, s = b.dataset.s, i = b.dataset.i;
+    if (a === 'eq') { save.eq[s] = i; }
+    else if (a === 'buy') {
+      var p = CAT[s].i.filter(function (x) { return x[0] === i; })[0][2];
+      if (save.coins >= p) { save.coins -= p; save.own[s + ':' + i] = 1; save.eq[s] = i; }
+    } else if (a === 'up') {
+      var pr = UP[s][1][save.up[s]];
+      if (save.coins >= pr) { save.coins -= pr; save.up[s]++; }
+    }
+    persist(); hudC(); render();
+  });
+  tap(document.getElementById('t1'), function () { tab = 1; render(); });
+  tap(document.getElementById('t2'), function () { tab = 2; render(); });
+  tap(document.getElementById('bshop'), function () { shopOn = true; ov.classList.add('hide'); shop.classList.remove('hide'); render(); });
+  tap(document.getElementById('back'), function () { shopOn = false; shop.classList.add('hide'); ov.classList.remove('hide'); updateMenuStats(); });
+
+  /* ==================== TAUSTAD JA DEKORATSIOONID ==================== */
+  function decorHiiumaa(o, t) {
+    var s = S(o.d), gy = Y(s), sd = o.side;
+    var multX = o.ty === 2 ? 0.54 : (o.ty === 6 ? 0.7 : (o.ty === 7 ? 0.56 : 0.62));
+    var x = W / 2 + sd * W * multX * s + curveOffset(s), h = W * s;
+    ctx.lineCap = 'round';
+    if (o.ty === 0) {
+      ctx.strokeStyle = '#6b3b22'; ctx.lineWidth = Math.max(1, W * 0.014 * s);
+      ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x - sd * h * 0.02, gy - h * 0.38); ctx.stroke();
+      [[0, 0.4, 0.11], [0.06, 0.37, 0.08], [-0.05, 0.35, 0.08]].forEach(function (c) {
+        ctx.fillStyle = '#1f4030'; ctx.beginPath(); ctx.ellipse(x + c[0] * h, gy - h * c[1], h * c[2], h * c[2] * 0.45, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = '#f3f8ff'; ctx.beginPath(); ctx.ellipse(x + c[0] * h, gy - h * c[1] - h * c[2] * 0.2, h * c[2] * 0.9, h * c[2] * 0.28, 0, 0, 7); ctx.fill();
+      });
+    } else if (o.ty === 1) {
+      ctx.fillStyle = '#4a2d1a'; ctx.fillRect(x - h * 0.008, gy - h * 0.06, h * 0.016, h * 0.06);
+      for (var i = 0; i < 3; i++) {
+        var w = h * (0.1 - 0.025 * i), b = gy - h * (0.05 + 0.11 * i);
+        ctx.fillStyle = '#17402c'; ctx.beginPath(); ctx.moveTo(x - w, b); ctx.lineTo(x + w, b); ctx.lineTo(x, b - h * 0.17); ctx.fill();
+        ctx.fillStyle = '#f3f8ff'; ctx.beginPath(); ctx.moveTo(x - w * 0.5, b - h * 0.085); ctx.lineTo(x + w * 0.5, b - h * 0.085); ctx.lineTo(x, b - h * 0.17); ctx.fill();
+      }
+    } else if (o.ty === 2) {
+      ctx.fillStyle = '#2b4a3c'; ctx.beginPath(); ctx.ellipse(x, gy - h * 0.03, h * 0.06, h * 0.035, 0, 0, 7); ctx.ellipse(x + h * 0.05, gy - h * 0.025, h * 0.045, h * 0.03, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#f3f8ff'; ctx.beginPath(); ctx.ellipse(x, gy - h * 0.045, h * 0.055, h * 0.02, 0, 0, 7); ctx.fill();
+    } else if (o.ty === 7) {
+      ctx.fillStyle = '#8f8b97'; ctx.beginPath(); ctx.ellipse(x, gy - h * 0.02, h * 0.05, h * 0.028, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#f3f8ff'; ctx.beginPath(); ctx.ellipse(x, gy - h * 0.04, h * 0.045, h * 0.012, 0, 0, 7); ctx.fill();
+    } else if (o.ty === 6) {
+      var r = h * 0.03; ctx.fillStyle = '#f6faff';
+      ctx.beginPath(); ctx.arc(x, gy - r, r, 0, 7); ctx.arc(x, gy - r * 2.5, r * 0.75, 0, 7); ctx.arc(x, gy - r * 3.9, r * 0.55, 0, 7); ctx.fill();
+      ctx.fillStyle = '#2a2a2a'; ctx.beginPath(); ctx.arc(x - r * 0.2, gy - r * 4, r * 0.07, 0, 7); ctx.arc(x + r * 0.2, gy - r * 4, r * 0.07, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ff7a1a'; ctx.beginPath(); ctx.moveTo(x, gy - r * 3.95); ctx.lineTo(x - sd * r * 0.8, gy - r * 3.85); ctx.lineTo(x, gy - r * 3.78); ctx.fill();
+      ctx.fillStyle = '#d62839'; ctx.fillRect(x - r * 0.5, gy - r * 3.3, r, r * 0.22);
+      ctx.fillStyle = '#222'; ctx.fillRect(x - r * 0.4, gy - r * 4.7, r * 0.8, r * 0.5); ctx.fillRect(x - r * 0.6, gy - r * 4.25, r * 1.2, r * 0.1);
+    } else if (o.ty === 4) {
+      ctx.fillStyle = '#6a5545'; ctx.beginPath(); ctx.moveTo(x - h * 0.045, gy); ctx.lineTo(x + h * 0.045, gy); ctx.lineTo(x + h * 0.03, gy - h * 0.16); ctx.lineTo(x - h * 0.03, gy - h * 0.16); ctx.fill();
+      ctx.fillStyle = '#3b2e27'; ctx.beginPath(); ctx.moveTo(x - h * 0.035, gy - h * 0.16); ctx.lineTo(x + h * 0.035, gy - h * 0.16); ctx.lineTo(x, gy - h * 0.2); ctx.fill();
+      ctx.strokeStyle = '#e6d6b4'; ctx.lineWidth = Math.max(1, h * 0.008);
+      for (var j = 0; j < 4; j++) { var a = t * 0.8 + j * PI / 2; ctx.beginPath(); ctx.moveTo(x, gy - h * 0.17); ctx.lineTo(x + Math.cos(a) * h * 0.11, gy - h * 0.17 + Math.sin(a) * h * 0.11); ctx.stroke(); }
+    } else if (o.ty === 5) {
+      ctx.strokeStyle = '#bbb'; ctx.lineWidth = Math.max(1, h * 0.005); ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x, gy - h * 0.3); ctx.stroke();
+      var c = ['#0072ce', '#111', '#fff'];
+      for (var q = 0; q < 3; q++) { ctx.fillStyle = c[q]; ctx.fillRect(x + h * 0.004, gy - h * 0.3 + q * h * 0.02 + Math.sin(t * 4 + q) * h * 0.002, h * 0.1, h * 0.02); }
+    }
+  }
+
+  /* Hawaii teeäärsed dekoratsioonid: palmid, tiki-tõrvikud, hibiskused */
+  function decorHawaii(o, t) {
+    var s = S(o.d), gy = Y(s), sd = o.side;
+    var x = W / 2 + sd * W * 0.60 * s + curveOffset(s), h = W * s;
+    if (o.ty % 3 === 0) {
+      // Kaardus palmipuu
+      var topX = x + sd * h * 0.09 + Math.sin(t * 2 + o.d * 5) * h * 0.015;
+      var topY = gy - h * 0.42;
+      ctx.strokeStyle = '#7c4d25';
+      ctx.lineWidth = Math.max(1.5, h * 0.022);
+      ctx.beginPath();
+      ctx.moveTo(x, gy);
+      ctx.quadraticCurveTo(x + sd * h * 0.02, gy - h * 0.22, topX, topY);
+      ctx.stroke();
+      // Kookospähklid ladvas
+      ctx.fillStyle = '#4a2c11';
+      ctx.beginPath();
+      ctx.arc(topX - h * 0.015, topY + h * 0.01, h * 0.016, 0, 7);
+      ctx.arc(topX + h * 0.015, topY + h * 0.012, h * 0.016, 0, 7);
+      ctx.fill();
+      // Palmilehed
+      for (var i = 0; i < 6; i++) {
+        var ang = -PI * 0.9 + (i / 5) * PI * 0.85 + Math.sin(t * 2.5 + i) * 0.06;
+        var lx = topX + Math.cos(ang) * h * 0.16;
+        var ly = topY + Math.sin(ang) * h * 0.11 + h * 0.04;
+        ctx.strokeStyle = i % 2 ? '#1b8a42' : '#2cb356';
+        ctx.lineWidth = Math.max(1.5, h * 0.018);
+        ctx.beginPath();
+        ctx.moveTo(topX, topY);
+        ctx.quadraticCurveTo(topX + Math.cos(ang) * h * 0.08, topY + Math.sin(ang) * h * 0.04, lx, ly);
+        ctx.stroke();
+      }
+    } else if (o.ty % 3 === 1) {
+      // Tiki-tõrvik leegiga
+      ctx.strokeStyle = '#6b4226';
+      ctx.lineWidth = Math.max(1.2, h * 0.012);
+      ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x, gy - h * 0.18); ctx.stroke();
+      ctx.fillStyle = '#9c5a2b';
+      ctx.fillRect(x - h * 0.016, gy - h * 0.21, h * 0.032, h * 0.04);
+      var fl = 1 + 0.2 * Math.sin(t * 14 + o.d * 10);
+      ctx.fillStyle = '#ff6b00';
+      ctx.beginPath(); ctx.ellipse(x, gy - h * 0.23 * fl, h * 0.018, h * 0.032 * fl, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffe64d';
+      ctx.beginPath(); ctx.ellipse(x, gy - h * 0.225 * fl, h * 0.01, h * 0.018 * fl, 0, 0, 7); ctx.fill();
+    } else {
+      // Troopiline põõsas hibiskuseõitega
+      ctx.fillStyle = '#18783a';
+      ctx.beginPath(); ctx.ellipse(x, gy - h * 0.03, h * 0.07, h * 0.04, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ff3b7f';
+      ctx.beginPath(); ctx.arc(x - h * 0.02, gy - h * 0.04, h * 0.015, 0, 7); ctx.arc(x + h * 0.025, gy - h * 0.035, h * 0.014, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffd84a';
+      ctx.beginPath(); ctx.arc(x - h * 0.02, gy - h * 0.04, h * 0.005, 0, 7); ctx.arc(x + h * 0.025, gy - h * 0.035, h * 0.005, 0, 7); ctx.fill();
+    }
+  }
+
+  function sceneHiiumaa(t) {
+    var g = ctx.createLinearGradient(0, 0, 0, hz);
+    g.addColorStop(0, '#34437d'); g.addColorStop(0.45, '#8a86bd'); g.addColorStop(0.75, '#eab0c4'); g.addColorStop(1, '#ffdcb8');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, hz);
+
+    ctx.fillStyle = 'rgba(255,255,255,.35)';
+    for (var i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.ellipse(((W * (0.1 + i * 0.22) + t * 4) % (W * 1.2)), hz * (0.3 + 0.13 * (i % 3)), W * 0.17, hz * 0.018, 0, 0, 7);
+      ctx.fill();
+    }
+
+    var sunX = W / 2 + curve * W * 0.25;
+    var sr = W * 0.13, gl = ctx.createRadialGradient(sunX, hz, sr * 0.3, sunX, hz, sr * 3);
+    gl.addColorStop(0, 'rgba(255,225,140,.9)'); gl.addColorStop(1, 'rgba(255,170,90,0)');
+    ctx.fillStyle = gl; ctx.fillRect(0, 0, W, hz + 4);
+    ctx.fillStyle = '#ffe28a'; ctx.beginPath(); ctx.arc(sunX, hz, sr, PI, 2 * PI); ctx.fill();
+
+    ctx.fillStyle = '#6a70a3';
+    [[0.08, 0.13, 0.012], [0.3, 0.08, 0.008], [0.66, 0.1, 0.01], [0.9, 0.14, 0.014]].forEach(function (a) {
+      ctx.beginPath(); ctx.ellipse(W * a[0], hz, W * a[1], W * a[2], 0, PI, 2 * PI); ctx.fill();
+    });
+
+    function LH(x, h, bw) {
+      var g = ctx.createLinearGradient(x - bw, 0, x + bw, 0);
+      g.addColorStop(0, '#fff6e6'); g.addColorStop(1, '#c9bfae');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - bw, hz); ctx.lineTo(x + bw, hz); ctx.lineTo(x + bw * 0.5, hz - h); ctx.lineTo(x - bw * 0.5, hz - h); ctx.fill();
+      ctx.fillStyle = '#2a2150'; ctx.fillRect(x - bw * 0.55, hz - h - bw * 0.7, bw * 1.1, bw * 0.7);
+      ctx.beginPath(); ctx.moveTo(x - bw * 0.7, hz - h - bw * 0.7); ctx.lineTo(x, hz - h - bw * 1.6); ctx.lineTo(x + bw * 0.7, hz - h - bw * 0.7); ctx.fill();
+      var ly = hz - h - bw * 0.35, dx = Math.cos(t * 1.2) * W * 0.28;
+      ctx.fillStyle = 'rgba(255,240,150,.16)'; ctx.beginPath(); ctx.moveTo(x, ly); ctx.lineTo(x + dx, ly - h * 0.25); ctx.lineTo(x + dx, ly + h * 0.25); ctx.fill();
+      ctx.fillStyle = 'rgba(255,230,120,' + (0.65 + 0.35 * Math.sin(t * 3)) + ')'; ctx.beginPath(); ctx.arc(x, ly, bw * 0.28, 0, 7); ctx.fill();
+    }
+    LH(W * 0.82, W * 0.12, W * 0.02);
+    LH(W * 0.17, W * 0.065, W * 0.011);
+
+    var sea = ctx.createLinearGradient(0, hz, 0, H);
+    sea.addColorStop(0, '#f3c3b8'); sea.addColorStop(0.25, '#a9b6dc'); sea.addColorStop(1, '#5d7ab0');
+    ctx.fillStyle = sea; ctx.fillRect(0, hz, W, H - hz);
+
+    for (var j = 0; j < 46; j++) {
+      var yy = hz + Math.pow(((j * 37) % 100) / 100, 1.6) * (H - hz), a = 0.3 + 0.35 * Math.sin(t * 3 + j);
+      ctx.fillStyle = 'rgba(255,236,170,' + a + ')';
+      ctx.fillRect(((W * 0.2 + ((j * 83) % 100) / 100 * W * 0.6 + Math.sin(t + j) * 10) % W + W) % W, yy, 6 + (yy - hz) * 0.05, 1.5);
+    }
+
+    var rw = W * 0.46 * SB;
+    ctx.fillStyle = '#eaf2fb'; ctx.beginPath(); ctx.moveTo(W / 2, hz); ctx.lineTo(W / 2 + rw * 1.7, H); ctx.lineTo(W / 2 - rw * 1.7, H); ctx.fill();
+    ctx.fillStyle = '#cfdcec'; ctx.beginPath(); ctx.moveTo(W / 2, hz); ctx.lineTo(W / 2 + rw * 1.1, H); ctx.lineTo(W / 2 - rw * 1.1, H); ctx.fill();
+    ctx.fillStyle = '#4b4863'; ctx.beginPath(); ctx.moveTo(W / 2, hz); ctx.lineTo(W / 2 + rw, H); ctx.lineTo(W / 2 - rw, H); ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255,255,255,.75)';
+    for (var q = -1; q <= 1; q += 2) {
+      for (var n = 0; n < 25; n++) {
+        var d0 = ((((n - off) % 25) + 25) % 25) / 25 * DMAX, s0 = S(d0), s1 = S(d0 + 0.026);
+        ctx.lineWidth = Math.max(1, 5 * s0);
+        ctx.beginPath(); ctx.moveTo(W / 2 + q * W * 0.15 * s0, Y(s0)); ctx.lineTo(W / 2 + q * W * 0.15 * s1, Y(s1)); ctx.stroke();
+      }
+    }
+
+    var T = [0, 7, 1, 0, 6, 2, 5, 0], L = [];
+    for (var sd = -1; sd <= 1; sd += 2) {
+      for (var m = 0; m < 8; m++) L.push({ d: ((((m - off * 0.32) % 8) + 8) % 8) / 8 * DMAX, side: sd, ty: T[(m + (sd > 0 ? 3 : 0)) % 8] });
+    }
+    L.sort(function (a, b) { return b.d - a.d; }).forEach(function (o) { decorHiiumaa(o, t); });
+  }
+
+  /* ==================== HAWAII TROOPILINE STSEEN ==================== */
+  function sceneHawaii(t) {
+    // Ere troopiline taevas
+    var sky = ctx.createLinearGradient(0, 0, 0, hz);
+    sky.addColorStop(0, '#0077b6');
+    sky.addColorStop(0.55, '#00b4d8');
+    sky.addColorStop(1, '#caf0f8');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, hz);
+
+    // Kuldne päike paremal üleval
+    var sx = W * 0.8 + curve * W * 0.15, sy = hz * 0.28, sr = W * 0.09;
+    var sgl = ctx.createRadialGradient(sx, sy, sr * 0.2, sx, sy, sr * 2.8);
+    sgl.addColorStop(0, 'rgba(255,248,180,.95)');
+    sgl.addColorStop(1, 'rgba(255,220,100,0)');
+    ctx.fillStyle = sgl;
+    ctx.fillRect(0, 0, W, hz);
+    ctx.fillStyle = '#fff380';
+    ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 7); ctx.fill();
+
+    // Pehmed valged pilved
+    ctx.fillStyle = 'rgba(255,255,255,.8)';
+    for (var c = 0; c < 4; c++) {
+      var cx = ((W * (0.15 + c * 0.26) + t * 8 + curve * W * 0.2) % (W * 1.2)) - W * 0.1;
+      var cy = hz * (0.22 + (c % 2) * 0.14);
+      ctx.beginPath();
+      ctx.arc(cx, cy, W * 0.05, 0, 7);
+      ctx.arc(cx + W * 0.04, cy - W * 0.015, W * 0.06, 0, 7);
+      ctx.arc(cx + W * 0.085, cy, W * 0.045, 0, 7);
+      ctx.fill();
+    }
+
+    // Vulkaanilised rohelised mäed horisondil (liiguvad kurviga kaasa)
+    var mShift = curve * W * 0.35;
+    ctx.fillStyle = '#1b6b43';
+    ctx.beginPath();
+    ctx.moveTo(-W * 0.2 + mShift, hz);
+    ctx.lineTo(W * 0.12 + mShift, hz - hz * 0.48);
+    ctx.lineTo(W * 0.26 + mShift, hz - hz * 0.44);
+    ctx.lineTo(W * 0.48 + mShift, hz);
+    ctx.fill();
+
+    ctx.fillStyle = '#258754';
+    ctx.beginPath();
+    ctx.moveTo(W * 0.35 + mShift, hz);
+    ctx.lineTo(W * 0.65 + mShift, hz - hz * 0.56);
+    ctx.lineTo(W * 0.78 + mShift, hz - hz * 0.52);
+    ctx.lineTo(W * 1.15 + mShift, hz);
+    ctx.fill();
+
+    // Türkiissinine ookean ja kuldne liivarand
+    var sea = ctx.createLinearGradient(0, hz, 0, H);
+    sea.addColorStop(0, '#0096c7');
+    sea.addColorStop(0.35, '#00b4d8');
+    sea.addColorStop(1, '#48cae4');
+    ctx.fillStyle = sea;
+    ctx.fillRect(0, hz, W, H - hz);
+
+    // Valged laineharjad merel
+    ctx.strokeStyle = 'rgba(255,255,255,.55)';
+    ctx.lineWidth = 2;
+    for (var wv = 0; wv < 14; wv++) {
+      var wy = hz + Math.pow(((wv * 29) % 100) / 100, 1.5) * (H - hz);
+      var wx = ((W * 0.1 + wv * 73 + Math.sin(t * 2 + wv) * 18) % W);
+      ctx.beginPath();
+      ctx.moveTo(wx, wy);
+      ctx.quadraticCurveTo(wx + 20, wy - 3, wx + 40, wy);
+      ctx.stroke();
+    }
+
+    // Kurviline rannatee segmendid (horisondilt alla)
+    var NSEG = 34;
+    for (var i = NSEG - 1; i >= 0; i--) {
+      var d0 = (i / NSEG) * DMAX;
+      var d1 = ((i + 1) / NSEG) * DMAX;
+      var s0 = S(d0), s1 = S(d1);
+      var y0 = Y(s0), y1 = Y(s1);
+      var cx0 = W / 2 + curveOffset(s0), cx1 = W / 2 + curveOffset(s1);
+
+      // Kuldne liivarand tee ümber
+      var sand0 = W * 0.85 * s0, sand1 = W * 0.85 * s1;
+      ctx.fillStyle = '#f4d58d';
+      ctx.beginPath();
+      ctx.moveTo(cx1 - sand1, y1); ctx.lineTo(cx1 + sand1, y1);
+      ctx.lineTo(cx0 + sand0, y0); ctx.lineTo(cx0 - sand0, y0);
+      ctx.fill();
+
+      // Puna-valge võidusõidu äärekivi (curb)
+      var rw0 = W * 0.46 * s0, rw1 = W * 0.46 * s1;
+      var cw0 = rw0 * 1.09, cw1 = rw1 * 1.09;
+      var stripe = Math.floor(i + off * 0.8) % 2 === 0;
+      ctx.fillStyle = stripe ? '#ff3b5c' : '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(cx1 - cw1, y1); ctx.lineTo(cx1 + cw1, y1);
+      ctx.lineTo(cx0 + cw0, y0); ctx.lineTo(cx0 - cw0, y0);
+      ctx.fill();
+
+      // Päikesesoe troopiline asfalt
+      ctx.fillStyle = stripe ? '#3d3a52' : '#46435e';
+      ctx.beginPath();
+      ctx.moveTo(cx1 - rw1, y1); ctx.lineTo(cx1 + rw1, y1);
+      ctx.lineTo(cx0 + rw0, y0); ctx.lineTo(cx0 - rw0, y0);
+      ctx.fill();
+    }
+
+    // Valged katkendlikud rajajooned koos kurviga
+    ctx.strokeStyle = 'rgba(255,255,255,.85)';
+    for (var q = -1; q <= 1; q += 2) {
+      for (var n = 0; n < 25; n++) {
+        var d0 = ((((n - off) % 25) + 25) % 25) / 25 * DMAX;
+        var s0 = S(d0), s1 = S(d0 + 0.026);
+        ctx.lineWidth = Math.max(1, 5 * s0);
+        ctx.beginPath();
+        ctx.moveTo(W / 2 + q * W * 0.15 * s0 + curveOffset(s0), Y(s0));
+        ctx.lineTo(W / 2 + q * W * 0.15 * s1 + curveOffset(s1), Y(s1));
+        ctx.stroke();
+      }
+    }
+
+    // Finišikaar, kui eesmärk on lähedal
+    var remD = (raceGoal - dist) / 26;
+    if (remD > -0.1 && remD < DMAX) {
+      var fs = S(Math.max(remD, -0.05));
+      var fy = Y(fs);
+      var fcx = W / 2 + curveOffset(fs);
+      var frw = W * 0.48 * fs;
+      var fh = W * 0.34 * fs;
+      // Postid
+      ctx.fillStyle = '#ff4fa3';
+      ctx.fillRect(fcx - frw - 6 * fs, fy - fh, 12 * fs, fh);
+      ctx.fillRect(fcx + frw - 6 * fs, fy - fh, 12 * fs, fh);
+      // Ruuduline riba üleval
+      var cols = 10, bw = (frw * 2) / cols, bh = fh * 0.24;
+      for (var c = 0; c < cols; c++) {
+        ctx.fillStyle = c % 2 === 0 ? '#111' : '#fff';
+        ctx.fillRect(fcx - frw + c * bw, fy - fh, bw, bh);
+        ctx.fillStyle = c % 2 === 1 ? '#111' : '#fff';
+        ctx.fillRect(fcx - frw + c * bw, fy - fh + bh, bw, bh);
+      }
+      ctx.fillStyle = '#ffd84a';
+      ctx.font = 'bold ' + Math.max(8, Math.floor(20 * fs)) + 'px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('ALOHA FINIŠ 🏁', fcx, fy - fh - 6 * fs);
+    }
+
+    // Teeäärsed palmid ja tõrvikud
+    var L = [];
+    for (var sd = -1; sd <= 1; sd += 2) {
+      for (var m = 0; m < 8; m++) {
+        L.push({ d: ((((m - off * 0.32) % 8) + 8) % 8) / 8 * DMAX, side: sd, ty: m + (sd > 0 ? 1 : 0) });
+      }
+    }
+    L.sort(function (a, b) { return b.d - a.d; }).forEach(function (o) { decorHawaii(o, t); });
+  }
+
+  /* ==================== LENNUREISI VAHEANIMATSIOON ==================== */
+  function drawFlight(t, prog) {
+    // Taevas muutub Hiiumaa loojangust säravaks Hawaii siniseks
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    if (prog < 0.5) {
+      g.addColorStop(0, '#34437d');
+      g.addColorStop(0.5, '#eab0c4');
+      g.addColorStop(1, '#5d7ab0');
+    } else {
+      g.addColorStop(0, '#0077b6');
+      g.addColorStop(0.55, '#00b4d8');
+      g.addColorStop(1, '#48cae4');
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // Ookean all
+    ctx.fillStyle = prog < 0.5 ? '#4868a0' : '#0096c7';
+    ctx.fillRect(0, H * 0.68, W, H * 0.32);
+
+    // Saar vasakul (Hiiumaa) ja paremal (Hawaii)
+    if (prog < 0.45) {
+      var lx = W * (0.2 - prog * 0.8);
+      ctx.fillStyle = '#eef5ff';
+      ctx.beginPath(); ctx.ellipse(lx, H * 0.72, W * 0.25, H * 0.05, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#1f4030';
+      ctx.beginPath(); ctx.moveTo(lx - 20, H * 0.7); ctx.lineTo(lx, H * 0.62); ctx.lineTo(lx + 20, H * 0.7); ctx.fill();
+    }
+    if (prog > 0.45) {
+      var rx = W * (1.25 - (prog - 0.45) * 0.8);
+      ctx.fillStyle = '#f4d58d';
+      ctx.beginPath(); ctx.ellipse(rx, H * 0.72, W * 0.28, H * 0.05, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#258754';
+      ctx.beginPath(); ctx.moveTo(rx - 40, H * 0.7); ctx.lineTo(rx, H * 0.56); ctx.lineTo(rx + 45, H * 0.7); ctx.fill();
+    }
+
+    // Mööduvad pilved
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    for (var i = 0; i < 7; i++) {
+      var px = ((W * 1.2 - (t * 280 + i * 190)) % (W * 1.4)) - W * 0.2;
+      var py = H * (0.18 + (i % 4) * 0.12);
+      ctx.beginPath();
+      ctx.arc(px, py, 24, 0, 7);
+      ctx.arc(px + 22, py - 8, 30, 0, 7);
+      ctx.arc(px + 46, py, 22, 0, 7);
+      ctx.fill();
+    }
+
+    // Roosa Grinchi reisilennuk
+    var ax = W * (0.18 + prog * 0.64);
+    var ay = H * 0.42 - Math.sin(prog * PI) * H * 0.14 + Math.sin(t * 6) * 6;
+    ctx.save();
+    ctx.translate(ax, ay);
+    ctx.rotate(-Math.cos(prog * PI) * 0.18);
+
+    // Kere
+    ctx.fillStyle = '#ff69b4';
+    ctx.beginPath(); ctx.ellipse(0, 0, 68, 20, 0, 0, 7); ctx.fill();
+    // Saba
+    ctx.fillStyle = '#d92d93';
+    ctx.beginPath(); ctx.moveTo(-52, -5); ctx.lineTo(-74, -32); ctx.lineTo(-36, -12); ctx.fill();
+    // Tiib
+    ctx.fillStyle = '#ffb0dc';
+    ctx.beginPath(); ctx.moveTo(-10, 6); ctx.lineTo(-34, 34); ctx.lineTo(14, 10); ctx.fill();
+    // Aknad ja roheline Grinch aknast piilumas
+    ctx.fillStyle = '#caf0f8';
+    for (var w = -25; w <= 30; w += 18) {
+      ctx.beginPath(); ctx.arc(w, -4, 6, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = '#7cc243';
+    ctx.beginPath(); ctx.arc(29, -3, 4.5, 0, 7); ctx.fill();
+    ctx.restore();
+
+    // Tekstikaart ekraani keskel
+    ctx.fillStyle = 'rgba(20, 10, 40, 0.68)';
+    rr(W / 2 - 155, H * 0.77, 310, 68, 18, 'rgba(20, 10, 40, 0.72)');
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 20px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('✈️ Lennuk maandub Hawaiil! 🌺', W / 2, H * 0.77 + 28);
+    ctx.fillStyle = '#ffd84a';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.fillText('Valmistu kurviliseks võidusõiduks!', W / 2, H * 0.77 + 50);
+  }
+
+  /* ==================== GRINCH JA AUTO ==================== */
+  function fur(cx, cy, rx, ry, n, len, col, t, sd) {
+    ctx.fillStyle = col; ctx.beginPath();
+    function P(a, r) { return [cx + Math.cos(a) * rx * r * (1 + 0.12 * Math.sin(a)), cy + Math.sin(a) * ry * r]; }
+    var p = P(0, 1); ctx.moveTo(p[0], p[1]);
+    for (var i = 0; i < n; i++) {
+      var am = (i + 0.5) * 2 * PI / n, tp = P(am, 1 + len * (0.8 + 0.2 * Math.sin(t * 8 + i * 2 + sd))), e = P((i + 1) * 2 * PI / n, 1);
+      ctx.quadraticCurveTo(tp[0], tp[1], e[0], e[1]);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+  function sp(x, y, r, a) {
+    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#fff'; ctx.beginPath();
+    ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.25, y - r * 0.25); ctx.lineTo(x + r, y); ctx.lineTo(x + r * 0.25, y + r * 0.25);
+    ctx.lineTo(x, y + r); ctx.lineTo(x - r * 0.25, y + r * 0.25); ctx.lineTo(x - r, y); ctx.lineTo(x - r * 0.25, y - r * 0.25);
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function rr(x, y, w, h, r, col) {
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.fill();
+  }
+  function heart(x, y, s, col) {
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y + s * 0.9);
+    ctx.bezierCurveTo(x - s * 1.6, y - s * 0.2, x - s * 0.7, y - s * 1.1, x, y - s * 0.35);
+    ctx.bezierCurveTo(x + s * 0.7, y - s * 1.1, x + s * 1.6, y - s * 0.2, x, y + s * 0.9); ctx.fill();
+  }
+  function strand(x, y, a, l, col, lw) {
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); ctx.stroke();
+  }
+  function fz(cx, cy, rx, ry, n, l, a0, a1, t, c1, c2, lw) {
+    ctx.lineCap = 'round';
+    for (var i = 0; i < n; i++) {
+      var a = a0 + (a1 - a0) * (i + 0.5) / n, x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry, ll = l * (0.6 + ((i * 13) % 7) / 9), aa = a + Math.sin(t * 7 + i * 1.7) * 0.18;
+      strand(x, y, aa, ll, i % 2 ? c1 : c2, lw);
+    }
+  }
+  function dog(w, by, t) {
+    var u = w; ctx.save(); ctx.translate(0.2 * w, by - 0.58 * w);
+    ctx.fillStyle = '#6a4322'; ctx.beginPath(); ctx.ellipse(0, 0.04 * u, 0.07 * u, 0.06 * u, 0, 0, 7); ctx.fill();
+    [-1, 1].forEach(function (e) {
+      ctx.save(); ctx.translate(e * 0.07 * u, -0.12 * u); ctx.rotate(e * (0.5 + Math.sin(t * 6 + e) * 0.08));
+      ctx.fillStyle = '#4b2e14'; ctx.beginPath(); ctx.ellipse(0, 0.03 * u, 0.03 * u, 0.06 * u, 0, 0, 7); ctx.fill(); ctx.restore();
+    });
+    var br = ctx.createRadialGradient(-0.02 * u, -0.12 * u, 0.01 * u, 0, -0.08 * u, 0.1 * u);
+    br.addColorStop(0, '#b88048'); br.addColorStop(1, '#5c3a1b');
+    ctx.fillStyle = br; ctx.beginPath(); ctx.ellipse(0, -0.08 * u, 0.075 * u, 0.07 * u, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#dfb07a'; ctx.beginPath(); ctx.ellipse(0, -0.05 * u, 0.042 * u, 0.032 * u, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ff7a9a'; ctx.beginPath(); ctx.ellipse(0.008 * u, -0.027 * u, 0.011 * u, 0.015 * u + Math.sin(t * 8) * 0.004 * u, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.ellipse(0, -0.066 * u, 0.016 * u, 0.011 * u, 0, 0, 7); ctx.fill();
+    [-1, 1].forEach(function (e) {
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(e * 0.03 * u, -0.1 * u, 0.016 * u, 0, 7); ctx.fill();
+      ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(e * 0.03 * u, -0.098 * u, 0.01 * u, 0, 7); ctx.fill();
+    });
+    ctx.strokeStyle = '#6b4b2a'; ctx.lineWidth = 0.012 * u; ctx.lineCap = 'round';
+    [-1, 1].forEach(function (e) {
+      ctx.beginPath(); ctx.moveTo(e * 0.035 * u, -0.145 * u); ctx.lineTo(e * 0.06 * u, -0.2 * u);
+      ctx.moveTo(e * 0.048 * u, -0.17 * u); ctx.lineTo(e * 0.08 * u, -0.18 * u); ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  function grinch(w, by, t) {
+    var E = save.eq, lw = Math.max(0.8, w * 0.007), L = w * 0.035, dg = E.pet === 'max';
+    rr(-0.3 * w, by - 0.6 * w, 0.6 * w, 0.2 * w, 0.05 * w, '#b81f69');
+    if (dg) dog(w, by, t);
+    ctx.save(); if (dg) ctx.translate(-0.08 * w, 0);
+    var tg = ctx.createLinearGradient(0, by - 0.62 * w, 0, by - 0.4 * w);
+    tg.addColorStop(0, '#7cc243'); tg.addColorStop(1, '#3f7a22');
+    ctx.fillStyle = tg; ctx.beginPath(); ctx.ellipse(0, by - 0.5 * w, 0.2 * w, 0.12 * w, 0, 0, 7); ctx.fill();
+    fz(0, by - 0.5 * w, 0.2 * w, 0.12 * w, 26, L, PI * 1.02, PI * 1.98, t, '#9ad65c', '#4f9a2c', lw);
+    ctx.fillStyle = '#4f9a2c'; ctx.beginPath(); ctx.ellipse(0, by - 0.62 * w, 0.05 * w, 0.05 * w, 0, 0, 7); ctx.fill();
+
+    [-1, 1].forEach(function (e) {
+      ctx.save(); ctx.translate(e * 0.12 * w, by - 0.9 * w); ctx.rotate(e * 0.7);
+      var eg = ctx.createLinearGradient(-0.04 * w, 0, 0.04 * w, 0); eg.addColorStop(0, '#6fb43a'); eg.addColorStop(1, '#93d556');
+      ctx.fillStyle = eg; ctx.beginPath(); ctx.ellipse(0, -0.045 * w, 0.04 * w, 0.07 * w, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#e9b8a4'; ctx.beginPath(); ctx.ellipse(0, -0.04 * w, 0.022 * w, 0.045 * w, 0, 0, 7); ctx.fill(); ctx.restore();
+    });
+
+    var hg = ctx.createRadialGradient(0.02 * w, by - 0.86 * w, 0.01 * w, 0, by - 0.78 * w, 0.23 * w);
+    hg.addColorStop(0, '#c4ee7e'); hg.addColorStop(0.45, '#82c847'); hg.addColorStop(1, '#4a8b27');
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.moveTo(0, by - 1 * w);
+    ctx.bezierCurveTo(0.1 * w, by - 1 * w, 0.14 * w, by - 0.88 * w, 0.13 * w, by - 0.78 * w);
+    ctx.bezierCurveTo(0.12 * w, by - 0.69 * w, 0.05 * w, by - 0.62 * w, 0, by - 0.62 * w);
+    ctx.bezierCurveTo(-0.05 * w, by - 0.62 * w, -0.12 * w, by - 0.69 * w, -0.13 * w, by - 0.78 * w);
+    ctx.bezierCurveTo(-0.14 * w, by - 0.88 * w, -0.1 * w, by - 1 * w, 0, by - 1 * w); ctx.fill();
+
+    ctx.fillStyle = 'rgba(214,242,143,.55)'; ctx.beginPath(); ctx.ellipse(0, by - 0.72 * w, 0.08 * w, 0.058 * w, 0, 0, 7); ctx.fill();
+    fz(0, by - 0.79 * w, 0.128 * w, 0.17 * w, 10, L * 0.55, -1.1, 1.0, t, '#a5de68', '#5ea32f', lw);
+    fz(0, by - 0.79 * w, 0.128 * w, 0.17 * w, 10, L * 0.55, PI - 1.0, PI + 1.1, t, '#a5de68', '#5ea32f', lw);
+
+    [-1, 1].forEach(function (e) {
+      var ex = e * 0.052 * w, ey = by - 0.8 * w;
+      ctx.save(); ctx.translate(ex, ey); ctx.rotate(-e * 0.15);
+      var eg = ctx.createRadialGradient(0, 0, 0.002 * w, 0, 0, 0.04 * w); eg.addColorStop(0, '#fffde0'); eg.addColorStop(1, '#e8d44c');
+      ctx.fillStyle = eg; ctx.beginPath(); ctx.ellipse(0, 0, 0.037 * w, 0.028 * w, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#2a1a0a'; ctx.beginPath(); ctx.arc(-e * 0.003 * w, 0.002 * w, 0.0165 * w, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-e * 0.003 * w - 0.005 * w, -0.005 * w, 0.005 * w, 0, 7); ctx.fill();
+      ctx.fillStyle = '#78c040'; ctx.fillRect(-0.042 * w, -0.042 * w, 0.084 * w, 0.022 * w);
+      ctx.restore();
+      ctx.strokeStyle = '#3f7f22'; ctx.lineWidth = 0.015 * w; ctx.beginPath();
+      ctx.moveTo(e * 0.09 * w, by - 0.858 * w); ctx.quadraticCurveTo(e * 0.05 * w, by - 0.868 * w, e * 0.012 * w, by - 0.846 * w); ctx.stroke();
+    });
+
+    ctx.fillStyle = '#3d7f20'; ctx.beginPath(); ctx.ellipse(0, by - 0.745 * w, 0.016 * w, 0.011 * w, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#4a1426'; ctx.beginPath(); ctx.moveTo(-0.065 * w, by - 0.714 * w); ctx.quadraticCurveTo(0.005 * w, by - 0.655 * w, 0.07 * w, by - 0.72 * w); ctx.quadraticCurveTo(0.005 * w, by - 0.705 * w, -0.065 * w, by - 0.714 * w); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-0.045 * w, by - 0.711 * w); ctx.quadraticCurveTo(0.005 * w, by - 0.7 * w, 0.05 * w, by - 0.716 * w); ctx.quadraticCurveTo(0.005 * w, by - 0.703 * w, -0.045 * w, by - 0.711 * w); ctx.fill();
+
+    var hat = E.hat;
+    if (hat === 'santa') {
+      var sg = ctx.createLinearGradient(0, by - 1.2 * w, 0, by - 0.95 * w); sg.addColorStop(0, '#f23a3a'); sg.addColorStop(1, '#a51818');
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.moveTo(-0.125 * w, by - 0.95 * w); ctx.quadraticCurveTo(-0.1 * w, by - 1.2 * w, 0.2 * w, by - 1.1 * w); ctx.quadraticCurveTo(0.17 * w, by - 1.03 * w, 0.125 * w, by - 0.95 * w); ctx.closePath(); ctx.fill();
+      fur(0, by - 0.955 * w, 0.135 * w, 0.028 * w, 14, 0.4, '#fff', t, 9);
+      fur(0.2 * w, by - 1.1 * w, 0.04 * w, 0.04 * w, 10, 0.3, '#fff', t, 7);
+    } else if (hat === 'bunny') {
+      [-1, 1].forEach(function (e) {
+        ctx.save(); ctx.translate(e * 0.06 * w, by - 1.0 * w); ctx.rotate(e * 0.18 + Math.sin(t * 4 + e) * 0.03);
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, -0.12 * w, 0.04 * w, 0.14 * w, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = '#ffb3d1'; ctx.beginPath(); ctx.ellipse(0, -0.12 * w, 0.02 * w, 0.1 * w, 0, 0, 7); ctx.fill(); ctx.restore();
+      });
+      fur(0, by - 0.975 * w, 0.1 * w, 0.02 * w, 12, 0.4, '#fff', t, 3);
+    } else if (hat === 'crown') {
+      ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#c89210'; ctx.lineWidth = 0.006 * w; ctx.beginPath();
+      ctx.moveTo(-0.1 * w, by - 0.96 * w); ctx.lineTo(-0.1 * w, by - 1.1 * w); ctx.lineTo(-0.05 * w, by - 1.04 * w); ctx.lineTo(0, by - 1.13 * w); ctx.lineTo(0.05 * w, by - 1.04 * w); ctx.lineTo(0.1 * w, by - 1.1 * w); ctx.lineTo(0.1 * w, by - 0.96 * w);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (hat === 'top') {
+      ctx.fillStyle = '#17171c'; ctx.beginPath(); ctx.ellipse(0, by - 0.975 * w, 0.15 * w, 0.022 * w, 0, 0, 7); ctx.fill();
+      rr(-0.085 * w, by - 1.15 * w, 0.17 * w, 0.18 * w, 0.012 * w, '#17171c');
+      ctx.fillStyle = '#c0392b'; ctx.fillRect(-0.085 * w, by - 1.0 * w, 0.17 * w, 0.026 * w);
+    } else {
+      fz(0, by - 0.82 * w, 0.1 * w, 0.18 * w, 12, L * 1.3, PI * 1.15, PI * 1.85, t, '#9ad65c', '#4f9a2c', lw * 1.4);
+    }
+
+    if (E.gl === 'sun') {
+      [-1, 1].forEach(function (e) { rr(e * 0.055 * w - 0.04 * w, by - 0.822 * w, 0.08 * w, 0.046 * w, 0.018 * w, '#101015'); sp(e * 0.055 * w - 0.01 * w, by - 0.805 * w, 0.012 * w, 0.7); });
+      ctx.strokeStyle = '#101015'; ctx.lineWidth = 0.01 * w; ctx.beginPath(); ctx.moveTo(-0.015 * w, by - 0.805 * w); ctx.lineTo(0.015 * w, by - 0.805 * w); ctx.stroke();
+    } else if (E.gl === 'heart') {
+      [-1, 1].forEach(function (e) { heart(e * 0.055 * w, by - 0.8 * w, 0.04 * w, '#ff4fa3'); });
+    }
+
+    if (E.neck === 'scarf') {
+      ctx.fillStyle = '#d62839'; ctx.beginPath(); ctx.ellipse(0, by - 0.62 * w, 0.11 * w, 0.03 * w, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#d62839'; ctx.lineWidth = 0.05 * w; ctx.beginPath(); ctx.moveTo(0.08 * w, by - 0.61 * w);
+      ctx.quadraticCurveTo(0.2 * w, by - 0.6 * w + Math.sin(t * 9) * 0.02 * w, 0.3 * w, by - 0.55 * w + Math.sin(t * 9 + 1) * 0.03 * w); ctx.stroke();
+    } else if (E.neck === 'boa') {
+      fur(0, by - 0.61 * w, 0.17 * w, 0.035 * w, 20, 0.5, '#ff8fcf', t, 4);
+    } else if (E.neck === 'lei') {
+      ctx.strokeStyle = '#2f8f3a'; ctx.lineWidth = 0.012 * w; ctx.beginPath(); ctx.ellipse(0, by - 0.6 * w, 0.13 * w, 0.05 * w, 0, 0, PI); ctx.stroke();
+      var fc = ['#ff4f8b', '#ff9a2e', '#ffe14a', '#ff4f4f', '#ff7ad9'];
+      for (var i = 0; i < 9; i++) {
+        var an = i / 8 * PI, fx = Math.cos(an) * 0.13 * w, fy = by - 0.6 * w + Math.sin(an) * 0.05 * w;
+        ctx.fillStyle = fc[i % 5]; ctx.beginPath(); ctx.arc(fx, fy, 0.016 * w, 0, 7); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  var PAINT = {
+    pink: ['#ff7cc3', '#d92d93', '#ffb0dc', '#ff9bd2'],
+    teal: ['#6ff0e4', '#13958b', '#a8f5ee', '#86ede4'],
+    gold: ['#ffe680', '#c8920f', '#fff2b0', '#ffe98f'],
+    blue: ['#7fb2ff', '#2457c8', '#b9d4ff', '#9ec4ff'],
+    purple: ['#c59bff', '#7b3bd1', '#e1ccff', '#d0b0ff'],
+    red: ['#ff7b7b', '#c4161c', '#ffb3b3', '#ff9a9a']
+  };
+
+  function car(cx, by, w, t, tilt, lift) {
+    var pc = PAINT[save.eq.paint] || PAINT.pink;
+    ctx.save(); ctx.translate(cx, by); ctx.rotate(tilt); ctx.translate(-cx, -by); ctx.translate(cx, 0);
+    ctx.fillStyle = 'rgba(0,0,0,' + (0.35 / (1 + lift / (0.25 * w))) + ')';
+    ctx.beginPath(); ctx.ellipse(0, by + 0.01 * w, 0.58 * w / (1 + lift / (0.6 * w)), 0.07 * w, 0, 0, 7); ctx.fill();
+    ctx.translate(0, -lift);
+
+    // Turbo leegid summutitest
+    if (turboT > 0 && running) {
+      [-1, 1].forEach(function (e) {
+        ctx.fillStyle = '#00e5ff';
+        ctx.beginPath(); ctx.ellipse(e * 0.22 * w, by - 0.04 * w, 0.045 * w, (0.09 + Math.sin(t * 30) * 0.03) * w, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.ellipse(e * 0.22 * w, by - 0.05 * w, 0.022 * w, 0.05 * w, 0, 0, 7); ctx.fill();
+      });
+    }
+
+    [-1, 1].forEach(function (e) {
+      rr(e * 0.43 * w - 0.07 * w, by - 0.17 * w, 0.14 * w, 0.17 * w, 0.03 * w, '#171024');
+      rr(e * 0.43 * w - 0.04 * w, by - 0.12 * w, 0.08 * w, 0.02 * w, 0.01 * w, '#fff');
+    });
+    grinch(w, by, t);
+    rr(-0.42 * w, by - 0.47 * w, 0.84 * w, 0.17 * w, 0.05 * w, pc[3]);
+    var g = ctx.createLinearGradient(0, by - 0.33 * w, 0, by - 0.08 * w); g.addColorStop(0, pc[0]); g.addColorStop(1, pc[1]);
+    rr(-0.5 * w, by - 0.33 * w, 1 * w, 0.24 * w, 0.05 * w, g);
+
+    [-1, 1].forEach(function (e) {
+      ctx.fillStyle = pc[2]; ctx.beginPath(); ctx.moveTo(e * 0.5 * w, by - 0.3 * w); ctx.lineTo(e * 0.49 * w, by - 0.62 * w); ctx.lineTo(e * 0.36 * w, by - 0.45 * w); ctx.lineTo(e * 0.38 * w, by - 0.3 * w); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ff2a3d'; ctx.beginPath(); ctx.ellipse(e * 0.44 * w, by - 0.4 * w, 0.035 * w, 0.07 * w, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(e * 0.3 * w, by - 0.255 * w, 0.03 * w, 0, 7); ctx.fill();
+    });
+
+    ctx.fillStyle = '#f4f7ff'; ctx.fillRect(-0.5 * w, by - 0.225 * w, 1 * w, 0.015 * w);
+    var bg = ctx.createLinearGradient(0, by - 0.13 * w, 0, by - 0.05 * w); bg.addColorStop(0, '#fff'); bg.addColorStop(1, '#8b93a8');
+    rr(-0.54 * w, by - 0.13 * w, 1.08 * w, 0.07 * w, 0.03 * w, bg);
+    ctx.fillStyle = '#fff'; ctx.fillRect(-0.09 * w, by - 0.2 * w, 0.18 * w, 0.07 * w);
+    ctx.fillStyle = '#b81f69'; ctx.font = 'bold ' + (0.045 * w) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('GRINCH', 0, by - 0.145 * w);
+
+    for (var i = 0; i < 10; i++) {
+      var a = 0.5 + 0.5 * Math.sin(t * 6 + i * 1.9);
+      if (a > 0.5) sp(-0.46 * w + ((i * 37) % 100) / 100 * 0.92 * w, by - 0.5 * w + ((i * 53) % 100) / 100 * 0.38 * w, (0.02 + a * 0.025) * w, a);
+    }
+    if (runShield > 0 && running) {
+      ctx.fillStyle = 'rgba(120,220,255,.22)'; ctx.strokeStyle = 'rgba(180,240,255,.85)'; ctx.lineWidth = 0.012 * w;
+      ctx.beginPath(); ctx.ellipse(0, by - 0.5 * w, 0.62 * w, 0.62 * w, 0, 0, 7); ctx.fill(); ctx.stroke();
+    }
+    if (flash > 0) {
+      ctx.fillStyle = 'rgba(255,255,255,' + flash + ')'; ctx.beginPath(); ctx.ellipse(0, by - 0.5 * w, 0.7 * w, 0.7 * w, 0, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* Vastaste autod Hawaiil */
+  function drawRival(rv, cx, by, w, t) {
+    var lift = rv.jumpH * w * 1.4;
+    ctx.save();
+    ctx.translate(cx, by);
+    ctx.fillStyle = 'rgba(0,0,0,.3)';
+    ctx.beginPath(); ctx.ellipse(0, 0.01 * w, 0.52 * w, 0.06 * w, 0, 0, 7); ctx.fill();
+    ctx.translate(0, -lift);
+
+    // Rattad
+    [-1, 1].forEach(function (e) {
+      rr(e * 0.4 * w - 0.065 * w, -0.16 * w, 0.13 * w, 0.16 * w, 0.03 * w, '#1a1625');
+    });
+
+    // Vastase juht
+    if (rv.driver === 'crab') {
+      // Punane krabi päikeseprillidega
+      ctx.fillStyle = '#ff3b3b';
+      ctx.beginPath(); ctx.ellipse(0, -0.52 * w, 0.14 * w, 0.1 * w, 0, 0, 7); ctx.fill();
+      [-1, 1].forEach(function (e) {
+        ctx.beginPath(); ctx.arc(e * 0.16 * w, -0.6 * w + Math.sin(t * 10) * 0.02 * w, 0.045 * w, 0, 7); ctx.fill();
+        rr(e * 0.045 * w - 0.035 * w, -0.55 * w, 0.07 * w, 0.035 * w, 0.01 * w, '#111');
+      });
+    } else if (rv.driver === 'penguin') {
+      // Sinine pingviin surfi-prillidega
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath(); ctx.ellipse(0, -0.54 * w, 0.11 * w, 0.15 * w, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.ellipse(0, -0.52 * w, 0.07 * w, 0.1 * w, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath(); ctx.moveTo(-0.03 * w, -0.54 * w); ctx.lineTo(0.03 * w, -0.54 * w); ctx.lineTo(0, -0.49 * w); ctx.fill();
+      rr(-0.08 * w, -0.6 * w, 0.16 * w, 0.035 * w, 0.01 * w, '#00e5ff');
+    } else {
+      // Tiki-juht lillepärjaga
+      ctx.fillStyle = '#8d5524';
+      rr(-0.1 * w, -0.68 * w, 0.2 * w, 0.24 * w, 0.03 * w, '#8d5524');
+      ctx.fillStyle = '#ffd84a';
+      ctx.beginPath(); ctx.arc(-0.04 * w, -0.58 * w, 0.022 * w, 0, 7); ctx.arc(0.04 * w, -0.58 * w, 0.022 * w, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ff4fa3';
+      ctx.fillRect(-0.06 * w, -0.51 * w, 0.12 * w, 0.03 * w);
+    }
+
+    // Kere
+    var g = ctx.createLinearGradient(0, -0.35 * w, 0, -0.08 * w);
+    g.addColorStop(0, rv.col1); g.addColorStop(1, rv.col2);
+    rr(-0.46 * w, -0.34 * w, 0.92 * w, 0.25 * w, 0.05 * w, g);
+    // Tagatuled ja kaitseraud
+    [-1, 1].forEach(function (e) {
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(e * 0.34 * w, -0.24 * w, 0.03 * w, 0, 7); ctx.fill();
+    });
+    rr(-0.49 * w, -0.13 * w, 0.98 * w, 0.06 * w, 0.025 * w, '#e2e8f0');
+
+    // Nimesilt pea kohal
+    ctx.fillStyle = 'rgba(0,0,0,.55)';
+    rr(-0.36 * w, -0.86 * w, 0.72 * w, 0.13 * w, 0.05 * w, 'rgba(0,0,0,.55)');
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold ' + Math.max(8, 0.075 * w) + 'px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(rv.name, 0, -0.77 * w);
+    ctx.restore();
+  }
+
+  /* ==================== TAKISTUSED, KALDTEED, KINGITUSED & PILET ==================== */
+  function bale(x, y, u) {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(u) || u <= 0) return;
+    var g = ctx.createRadialGradient(x, y - u * 1.2, u * 0.1, x, y - u * 1.2, u * 1.3);
+    g.addColorStop(0, '#f3d56b'); g.addColorStop(1, '#c99a2e');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - u * 1.2, u * 1.25, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#a97b1f'; ctx.lineWidth = Math.max(1, u * 0.08);
+    for (var r = 0.3; r < 1.2; r += 0.3) { ctx.beginPath(); ctx.arc(x, y - u * 1.2, u * r, 0, 5); ctx.stroke(); }
+  }
+  function sheep(x, y, u) {
+    ctx.strokeStyle = '#222'; ctx.lineWidth = Math.max(1, u * 0.12);
+    [-0.6, -0.2, 0.3, 0.7].forEach(function (l) { ctx.beginPath(); ctx.moveTo(x + l * u, y - u * 0.6); ctx.lineTo(x + l * u, y); ctx.stroke(); });
+    ctx.fillStyle = '#f7f4ee';
+    [[0, 1.1, 0.85], [-0.6, 1.0, 0.5], [0.6, 1.0, 0.5], [-0.2, 1.5, 0.5], [0.35, 1.5, 0.5]].forEach(function (c) { ctx.beginPath(); ctx.arc(x + c[0] * u, y - c[1] * u, c[2] * u, 0, 7); ctx.fill(); });
+    ctx.fillStyle = '#2a2a2a'; ctx.beginPath(); ctx.ellipse(x, y - u * 1.15, u * 0.38, u * 0.45, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillRect(x - u * 0.2, y - u * 1.25, u * 0.1, u * 0.1); ctx.fillRect(x + u * 0.1, y - u * 1.25, u * 0.1, u * 0.1);
+  }
+  function boulder(x, y, u) {
+    ctx.fillStyle = '#7d7889'; ctx.beginPath();
+    ctx.moveTo(x - u * 1.5, y); ctx.lineTo(x - u * 1.2, y - u * 2); ctx.lineTo(x - u * 0.2, y - u * 3); ctx.lineTo(x + u * 1, y - u * 2.4); ctx.lineTo(x + u * 1.5, y - u * 0.8); ctx.lineTo(x + u * 1.4, y);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#a39eb3'; ctx.beginPath(); ctx.moveTo(x - u * 1.2, y - u * 2); ctx.lineTo(x - u * 0.2, y - u * 3); ctx.lineTo(x - u * 0.4, y - u * 1.4); ctx.fill();
+  }
+
+  /* Hawaii uued takistused */
+  function coconut(x, y, u) {
+    // Hiiglaslik kookospähkel (madal takistus)
+    var g = ctx.createRadialGradient(x - u * 0.3, y - u * 1.4, u * 0.1, x, y - u * 1.1, u * 1.25);
+    g.addColorStop(0, '#8d5524'); g.addColorStop(1, '#3d220d');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y - u * 1.1, u * 1.15, 0, 7); ctx.fill();
+    ctx.fillStyle = '#241306';
+    [-0.25, 0.25, 0].forEach(function (dx, idx) {
+      ctx.beginPath(); ctx.arc(x + dx * u, y - u * (1.2 - idx * 0.15), u * 0.13, 0, 7); ctx.fill();
+    });
+  }
+
+  function surfboard(x, y, u) {
+    // Risti teele torgatud surfilaud (madal takistus)
+    ctx.save();
+    ctx.translate(x, y - u * 0.9);
+    ctx.rotate(-0.18);
+    ctx.fillStyle = '#ff4fa3';
+    ctx.beginPath(); ctx.ellipse(0, 0, u * 1.65, u * 0.55, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffd84a';
+    ctx.fillRect(-u * 1.3, -u * 0.12, u * 2.6, u * 0.24);
+    ctx.restore();
+  }
+
+  function tikiTotem(x, y, u) {
+    // Kõrge Tiki-kuju (kõrge takistus - peab kõrgele hüppama või mööda sõitma!)
+    rr(x - u * 1.1, y - u * 3.1, u * 2.2, u * 3.1, u * 0.3, '#6b3e1d');
+    rr(x - u * 0.9, y - u * 2.8, u * 1.8, u * 0.9, u * 0.15, '#8c5228');
+    // Helendavad silmad ja suu
+    ctx.fillStyle = '#ffbe0b';
+    ctx.beginPath(); ctx.arc(x - u * 0.42, y - u * 2.35, u * 0.24, 0, 7); ctx.arc(x + u * 0.42, y - u * 2.35, u * 0.24, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ff3b3b';
+    rr(x - u * 0.65, y - u * 1.4, u * 1.3, u * 0.55, u * 0.15, '#ff3b3b');
+    ctx.fillStyle = '#fff';
+    for (var i = -2; i <= 2; i++) {
+      ctx.fillRect(x + i * u * 0.24 - u * 0.08, y - u * 1.35, u * 0.16, u * 0.2);
+    }
+  }
+
+  function crabObst(x, y, u, t) {
+    // Teel sibav rannakrabi
+    var wgl = Math.sin(t * 14) * u * 0.15;
+    ctx.fillStyle = '#e63946';
+    ctx.beginPath(); ctx.ellipse(x, y - u * 0.75 + wgl, u * 1.15, u * 0.75, 0, 0, 7); ctx.fill();
+    [-1, 1].forEach(function (e) {
+      ctx.beginPath(); ctx.arc(x + e * u * 1.25, y - u * 1.35 - wgl, u * 0.42, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + e * u * 0.35, y - u * 1.3, u * 0.2, 0, 7); ctx.fill();
+      ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x + e * u * 0.35, y - u * 1.3, u * 0.1, 0, 7); ctx.fill();
+      ctx.fillStyle = '#e63946';
+    });
+  }
+
+  function ramp(x, y, u, t) {
+    var a = 1.6 * u, b = 1.15 * u, hh = 2.1 * u, dp = 1.0 * u;
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x, y, a * 1.1, u * 0.3, 0, 0, 7); ctx.fill();
+    [-1, 1].forEach(function (e) {
+      ctx.fillStyle = e < 0 ? '#9c4a12' : '#7c3a0c';
+      ctx.beginPath(); ctx.moveTo(x + e * a, y); ctx.lineTo(x + e * b, y - hh); ctx.lineTo(x + e * b, y - dp); ctx.closePath(); ctx.fill();
+    });
+    var g = ctx.createLinearGradient(0, y, 0, y - hh); g.addColorStop(0, '#ff9a2e'); g.addColorStop(1, '#ffc15a');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - a, y); ctx.lineTo(x + a, y); ctx.lineTo(x + b, y - hh); ctx.lineTo(x - b, y - hh); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff'; var ph = (t * 1.5) % 1;
+    for (var c = 0; c < 3; c++) {
+      var f = ((c + ph) / 3), yy = y - hh * f, wd = a + (b - a) * f, hc = u * 0.55;
+      if (f < 0.9) {
+        ctx.globalAlpha = 1 - f * 0.5;
+        ctx.beginPath(); ctx.moveTo(x - wd * 0.55, yy); ctx.lineTo(x, yy - hc); ctx.lineTo(x + wd * 0.55, yy); ctx.lineTo(x + wd * 0.55, yy + u * 0.22); ctx.lineTo(x, yy - hc + u * 0.22); ctx.lineTo(x - wd * 0.55, yy + u * 0.22); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+    }
+    ctx.strokeStyle = '#fff7d0'; ctx.lineWidth = Math.max(2, u * 0.18); ctx.beginPath(); ctx.moveTo(x - b, y - hh); ctx.lineTo(x + b, y - hh); ctx.stroke();
+  }
+
+  function turboPad(x, y, u, t) {
+    // Helendav sinine turbo-kiirendusplaat Hawaiil
+    var pulse = 0.8 + 0.2 * Math.sin(t * 12);
+    ctx.fillStyle = 'rgba(0, 229, 255, ' + (0.35 * pulse) + ')';
+    ctx.beginPath(); ctx.ellipse(x, y - u * 0.1, u * 1.7, u * 0.65, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#00f5d4';
+    ctx.lineWidth = Math.max(2, u * 0.18);
+    for (var i = 0; i < 2; i++) {
+      var oy = y - u * (0.2 + i * 0.45);
+      ctx.beginPath(); ctx.moveTo(x - u * 0.8, oy); ctx.lineTo(x, oy - u * 0.5); ctx.lineTo(x + u * 0.8, oy); ctx.stroke();
+    }
+  }
+
+  function gift(x, y, u, t) {
+    y -= u * 0.6 + Math.sin(t * 5) * u * 0.15;
+    ctx.fillStyle = '#e02424'; ctx.fillRect(x - u, y - u * 1.8, u * 2, u * 1.8);
+    ctx.fillStyle = '#ffd84a'; ctx.fillRect(x - u * 0.2, y - u * 1.8, u * 0.4, u * 1.8); ctx.fillRect(x - u, y - u * 1.05, u * 2, u * 0.35);
+    ctx.beginPath(); ctx.arc(x - u * 0.45, y - u * 2.05, u * 0.45, 0, 7); ctx.arc(x + u * 0.45, y - u * 2.05, u * 0.45, 0, 7); ctx.fill();
+    sp(x + u * 1.1, y - u * 2.2, u * 0.5, 0.8);
+  }
+
+  /* Kuldne Hawaii lennupilet teel */
+  function ticketItem(x, y, u, t) {
+    var bob = Math.sin(t * 5.5) * u * 0.35;
+    var cy = y - u * 1.6 + bob;
+    ctx.save();
+    ctx.translate(x, cy);
+    ctx.rotate(Math.sin(t * 3) * 0.14);
+
+    // Kuldne aura
+    var gl = ctx.createRadialGradient(0, 0, u * 0.2, 0, 0, u * 2.3);
+    gl.addColorStop(0, 'rgba(255, 235, 100, 0.85)');
+    gl.addColorStop(1, 'rgba(255, 180, 0, 0)');
+    ctx.fillStyle = gl;
+    ctx.beginPath(); ctx.arc(0, 0, u * 2.3, 0, 7); ctx.fill();
+
+    // Pileti keha
+    rr(-u * 1.65, -u * 0.9, u * 3.3, u * 1.8, u * 0.25, '#ffd23f');
+    ctx.strokeStyle = '#b45309';
+    ctx.lineWidth = Math.max(1.2, u * 0.1);
+    ctx.strokeRect(-u * 1.45, -u * 0.72, u * 2.9, u * 1.44);
+
+    // Lennuki ikoon ja tekst
+    ctx.fillStyle = '#9a3412';
+    ctx.font = 'bold ' + Math.max(8, Math.floor(u * 0.62)) + 'px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('✈️ HAWAII', 0, -u * 0.08);
+    ctx.font = 'bold ' + Math.max(7, Math.floor(u * 0.48)) + 'px sans-serif';
+    ctx.fillText('PILET', 0, u * 0.48);
+
+    sp(-u * 1.5, -u * 0.9, u * 0.6, 0.95);
+    sp(u * 1.5, u * 0.8, u * 0.5, 0.9);
+    ctx.restore();
+  }
+
+  var draw = {
+    h: bale,
+    l: sheep,
+    k: boulder,
+    p: ramp,
+    g: gift,
+    tk: ticketItem,
+    co: coconut,
+    sf: surfboard,
+    ti: tikiTotem,
+    cr: crabObst,
+    tb: turboPad
+  };
+
+  /* Lumehelbed (Hiiumaa) ja Hibiskuse õielehed (Hawaii) */
+  var FL = [];
+  for (var i = 0; i < 110; i++) {
+    FL.push({ x: Math.random(), y: Math.random(), s: 0.08 + Math.random() * 0.22, z: 0.8 + Math.random() * 2.2, p: Math.random() * 6, c: i % 3 });
+  }
+  var ft = 0;
+  function particles() {
+    var dt = Math.min(0.05, Math.abs(t0 - ft));
+    ft = t0;
+    var cols = ['#ff7ad9', '#ffd84a', '#ffffff'];
+    FL.forEach(function (f) {
+      f.y += f.s * dt * (running ? 1.5 : 1);
+      f.p += dt;
+      if (f.y > 1) { f.y = -0.02; f.x = Math.random(); }
+      ctx.globalAlpha = world === 'hawaii' ? 0.65 : (0.5 + 0.4 * (f.z / 2.5));
+      ctx.fillStyle = world === 'hawaii' ? cols[f.c] : '#fff';
+      ctx.beginPath();
+      var px = (f.x + Math.sin(f.p * 1.4) * 0.02) * W;
+      var py = f.y * H;
+      if (world === 'hawaii') {
+        ctx.ellipse(px, py, f.z * 2.2, f.z * 1.2, f.p, 0, 7);
+      } else {
+        ctx.arc(px, py, f.z, 0, 7);
+      }
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  /* ==================== PÕHIKAADRI JOONISTAMINE ==================== */
+  function frame() {
+    carL += (lane - carL) * Math.min(1, 0.25);
+    ctx.clearRect(0, 0, W, H);
+
+    if (world === 'fly') {
+      drawFlight(t0, Math.min(1, flightT / flightDur));
+      return;
+    }
+
+    if (world === 'hawaii') sceneHawaii(t0);
+    else sceneHiiumaa(t0);
+
+    if (shopOn) {
+      car(W / 2, H * 0.43, W * 0.42, t0, 0, 0);
+      particles();
+      return;
+    }
+
+    var cw = W * 0.27;
+    var lift = jumpH * cw * 1.4;
+
+    // Koonda kõik objektid ja vastased sügavuse (d) järgi joonistamiseks
+    var renderables = [];
+    items.forEach(function (o) {
+      renderables.push({ kind: 'item', d: o.d, obj: o });
+    });
+
+    if (world === 'hawaii') {
+      rivals.forEach(function (rv) {
+        var relD = (rv.dist - dist) / 26;
+        if (relD > -0.14 && relD < DMAX) {
+          renderables.push({ kind: 'rival', d: relD, obj: rv });
+        }
+      });
+    }
+
+    renderables.sort(function (a, b) { return b.d - a.d; });
+
+    var done = false;
+    function drawPlayerCar() {
+      var tilt = (lane - carL) * 0.13 + curve * 0.05;
+      car(X(carL, 1), baseY, cw, t0, tilt, lift);
+      done = true;
+    }
+
+    renderables.forEach(function (r) {
+      if (r.d < 0 && !done) drawPlayerCar();
+      var s = S(Math.max(r.d, -0.1));
+      if (r.kind === 'item') {
+        var o = r.obj;
+        draw[o.k](X(o.l, s), Y(s), W * 0.07 * s, t0);
+      } else {
+        var rv = r.obj;
+        drawRival(rv, X(rv.carL, s), Y(s), W * 0.26 * s, t0);
+      }
+    });
+
+    if (!done) drawPlayerCar();
+    particles();
+  }
+
+  /* ==================== OBJEKTIDE LOOMINE ==================== */
+  function spawnItem() {
+    var r = Math.random();
+    var l = Math.floor(Math.random() * 3) - 1;
+
+    if (world === 'hiiumaa') {
+      // Kuldne Hawaii pilet ilmub regulaarselt teele (eriti kui mängijal veel piletit pole)
+      var ticketChance = save.tickets === 0 ? 0.11 : 0.06;
+      if (r < ticketChance) {
+        items.push({ d: DMAX, l: l, k: 'tk' });
+      } else if (r < 0.24) {
+        for (var i = 0; i < 2; i++) items.push({ d: DMAX + i * 0.1, l: l, k: 'g' });
+      } else if (r < 0.44) {
+        items.push({ d: DMAX, l: l, k: 'p' });
+        items.push({ d: DMAX + 0.09, l: l, k: 'g' });
+        items.push({ d: DMAX + 0.18, l: l, k: 'k' });
+      } else {
+        items.push({ d: DMAX, l: l, k: 'hlk'[Math.floor(Math.random() * 3)] });
+      }
+    } else {
+      // Hawaii võidusõit: palju erinevaid takistusi, turbo-plaate, kaldteid ja kingitusi!
+      if (r < 0.18) {
+        // Kingituste rida kurvis
+        for (var j = 0; j < 3; j++) items.push({ d: DMAX + j * 0.09, l: l, k: 'g' });
+      } else if (r < 0.34) {
+        // Turbo-kiirendusplaat!
+        items.push({ d: DMAX, l: l, k: 'tb' });
+      } else if (r < 0.48) {
+        // Kaldtee + Tiki-kuju
+        items.push({ d: DMAX, l: l, k: 'p' });
+        items.push({ d: DMAX + 0.1, l: l, k: 'g' });
+        items.push({ d: DMAX + 0.2, l: l, k: 'ti' });
+      } else {
+        // Mitmekesised Hawaii takistused (vahel ka 2 rada korraga, et 1 jääks alati vabaks!)
+        var hObst = ['co', 'sf', 'ti', 'cr'];
+        var k1 = hObst[Math.floor(Math.random() * hObst.length)];
+        items.push({ d: DMAX, l: l, k: k1 });
+        if (Math.random() < 0.42) {
+          var l2 = l === 1 ? -1 : l + 1;
+          var k2 = hObst[Math.floor(Math.random() * hObst.length)];
+          items.push({ d: DMAX, l: l2, k: k2 });
+        }
+      }
+    }
+  }
+
+  /* ==================== MÄNGUTSÜKKEL ==================== */
+  function loop(now) {
+    if (!running) return;
+    var dt = Math.min(0.04, (now - last) / 1000);
+    last = now;
+    t0 += dt;
+
+    if (bannerT > 0) {
+      bannerT -= dt;
+      if (bannerT <= 0) banner.classList.add('hide');
+    }
+
+    // Lennu-vahestseen Hiiumaalt Hawaiile
+    if (world === 'fly') {
+      flightT += dt;
+      frame();
+      if (flightT >= flightDur) {
+        running = false;
+        start('hawaii');
+        return;
+      }
+      requestAnimationFrame(loop);
+      return;
+    }
+
+    brakeT = Math.max(0, brakeT - dt);
+    flash = Math.max(0, flash - dt * 2);
+    if (turboT > 0) {
+      turboT = Math.max(0, turboT - dt);
+      if (turboT === 0) hudC();
+    }
+
+    var targetMult = brakeT > 0 ? 0.6 : (turboT > 0 ? 1.48 : 1);
+    mult += (targetMult - mult) * Math.min(1, dt * 6);
+
+    if (jumpH > 0 || vy > 0) {
+      jumpH += vy * dt;
+      vy -= 9 * dt;
+      if (jumpH <= 0) { jumpH = 0; vy = 0; }
+    }
+
+    // Kurvide dünaamika (Hawaiil palju teravaid ja sagedasi kurve, Hiiumaal leebem)
+    curveTimer -= dt;
+    if (curveTimer <= 0) {
+      if (world === 'hawaii') {
+        curveTarget = (Math.random() * 2 - 1) * 1.15;
+        curveTimer = 1.4 + Math.random() * 1.6;
+      } else {
+        curveTarget = (Math.random() * 2 - 1) * 0.25;
+        curveTimer = 3.0 + Math.random() * 2.5;
+      }
+    }
+    curve += (curveTarget - curve) * Math.min(1, dt * (world === 'hawaii' ? 1.7 : 0.8));
+
+    var baseV = world === 'hawaii' ? 0.54 : (0.42 + Math.min(0.5, t0 * 0.006));
+    var v = baseV * mult;
+    off += v * dt * 25 / DMAX;
+    dist += v * dt * 30;
+
+    // Vastaste tehisintellekt ja liikumine Hawaiil
+    if (world === 'hawaii') {
+      rivals.forEach(function (rv) {
+        // Kummipaela-efekt, et võidusõit püsiks põnev ja tasavägine
+        var diff = dist - rv.dist;
+        var rubber = diff > 160 ? 2.4 : (diff < -240 ? -1.8 : 0);
+        rv.dist += (rv.baseSpd + rubber) * dt;
+
+        if (rv.jumpH > 0 || rv.vy > 0) {
+          rv.jumpH += rv.vy * dt;
+          rv.vy -= 9 * dt;
+          if (rv.jumpH <= 0) { rv.jumpH = 0; rv.vy = 0; }
+        }
+
+        // Raja vahetamine ja takistuste vältimine
+        rv.aiT -= dt;
+        if (rv.aiT <= 0) {
+          rv.aiT = 0.7 + Math.random() * 1.1;
+          var relD = (rv.dist - dist) / 26;
+          var danger = items.some(function (it) {
+            return it.l === rv.lane && Math.abs(it.d - relD) < 0.22 && it.k !== 'g' && it.k !== 'tb';
+          });
+          if (danger || Math.random() < 0.35) {
+            var choices = [-1, 0, 1].filter(function (x) { return x !== rv.lane; });
+            rv.lane = choices[Math.floor(Math.random() * choices.length)];
+          }
+        }
+        rv.carL += (rv.lane - rv.carL) * Math.min(1, dt * 7);
+      });
+
+      // Arvuta mängija koht võidusõidus (1..4)
+      var ahead = 0;
+      rivals.forEach(function (rv) { if (rv.dist > dist) ahead++; });
+      playerPos = ahead + 1;
+      racePosEl.textContent = 'Koht: ' + playerPos + './4 🏆';
+      var pct = Math.min(100, Math.max(0, (dist / raceGoal) * 100));
+      raceProgEl.style.width = pct + '%';
+      raceDistEl.textContent = Math.min(raceGoal, Math.floor(dist)) + 'm';
+      elS.textContent = Math.min(raceGoal, Math.floor(dist));
+
+      // Finiš!
+      if (dist >= raceGoal) {
+        score += 200;
+        frame();
+        over('win', playerPos);
+        return;
+      }
+    }
+
+    spawn -= dt;
+    if (spawn <= 0) {
+      var rate = world === 'hawaii' ? 0.56 : Math.max(0.5, 1.2 - t0 * 0.006);
+      spawn = rate * (0.75 + Math.random() * 0.45) / Math.max(0.7, mult);
+      spawnItem();
+    }
+
+    var hit = false;
+    var mg = 0.7 + 0.3 * save.up.magnet;
+    var jp = 2.45 + 0.3 * save.up.jump;
+
+    for (var i = items.length - 1; i >= 0; i--) {
+      var o = items[i];
+      o.d -= v * dt;
+      if (o.d < -0.14) { items.splice(i, 1); continue; }
+
+      if (o.d < 0.075 && o.d > -0.065) {
+        var dl = Math.abs(o.l - carL);
+
+        if (o.k === 'g') {
+          if (dl < mg) {
+            score += 10; save.coins++; runGifts++; persist(); hudC();
+            items.splice(i, 1);
+          }
+        } else if (o.k === 'tk') {
+          // Kuldne Hawaii pilet korjatud!
+          if (dl < 0.75) {
+            save.tickets++;
+            score += 50;
+            persist();
+            updateMenuStats();
+            items.splice(i, 1);
+            // Alusta kohe lendu Hawaiile!
+            running = false;
+            startFlight();
+            return;
+          }
+        } else if (o.k === 'p') {
+          if (dl < 0.6 && !o.u) {
+            o.u = 1; vy = jp + 0.95; jumpH = 0.001; score += 10;
+          }
+        } else if (o.k === 'tb') {
+          if (dl < 0.65 && !o.u) {
+            o.u = 1; turboT = 2.2; score += 15; hudC();
+            showBanner('TURBO KIIRENDUS! ⚡', 1.4);
+          }
+        } else if (dl < 0.54) {
+          // Kõrged takistused ('k' rändrahn, 'ti' Tiki-kuju) vajavad kõrgemat hüpet
+          var minH = (o.k === 'k' || o.k === 'ti') ? 0.38 : 0.11;
+          var bad = jumpH < minH;
+          if (bad) {
+            if (runShield > 0) {
+              runShield--; flash = 0.65; hudC(); items.splice(i, 1);
+              showBanner('Kilp päästis löögist! 🛡️', 1.5);
+            } else {
+              hit = true;
+            }
+          }
+        }
+      }
+    }
+
+    if (world === 'hiiumaa') {
+      var sc = score + Math.floor(dist);
+      elS.textContent = sc;
+    }
+
+    frame();
+
+    if (hit) {
+      if (world === 'hiiumaa') score = score + Math.floor(dist);
+      over('crash', playerPos);
+      return;
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function idle() {
+    if (running) return;
+    t0 += 0.016;
+    off += 0.2;
+    carL = 0;
+    jumpH = 0;
+    curve = Math.sin(t0 * 0.4) * 0.15;
+    frame();
+    requestAnimationFrame(idle);
+  }
+
+  idle();
+})();
+</script>
+</body>
+</html>
