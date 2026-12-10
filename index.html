@@ -1,0 +1,2888 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select: none, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Hiiumaa Purjereis 3D – Orjaku & Kärdla</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            background-color: #07192c;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #f8fafc;
+            touch-action: none;
+            overscroll-behavior: none;
+        }
+
+        #canvas-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        /* Ülemine HUD */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: max(10px, env(safe-area-inset-top)) 12px 8px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        .hud-col {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .hud-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .hud-card {
+            background: rgba(9, 23, 41, 0.72);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(186, 230, 253, 0.25);
+            border-radius: 14px;
+            padding: 6px 10px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .hud-label {
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.7px;
+            text-transform: uppercase;
+            color: #7dd3fc;
+        }
+
+        .hud-val {
+            font-size: clamp(13px, 3.4vw, 16px);
+            font-weight: 900;
+            color: #ffffff;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.15;
+        }
+
+        .hud-val.gold { color: #fde047; }
+        .hud-val.good { color: #4ade80; }
+        .hud-val.warn { color: #fb7185; }
+
+        .passport-row {
+            display: flex;
+            gap: 5px;
+            margin-top: 2px;
+        }
+
+        .stamp-badge {
+            font-size: 11px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #94a3b8;
+            border: 1px dashed rgba(148, 163, 184, 0.4);
+            transition: all 0.25s ease;
+        }
+
+        .stamp-badge.done {
+            background: rgba(234, 179, 8, 0.25);
+            color: #fef08a;
+            border: 1px solid #facc15;
+            box-shadow: 0 0 10px rgba(250, 204, 21, 0.35);
+        }
+
+        /* Purje trimmi riba */
+        #trim-bar-wrap {
+            width: 72px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 3px;
+        }
+
+        #trim-bar-fill {
+            height: 100%;
+            width: 50%;
+            background: linear-gradient(90deg, #38bdf8, #4ade80);
+            border-radius: 4px;
+            transition: width 0.12s;
+        }
+
+        /* Tegevusnupud ülal paremal */
+        .icon-btn {
+            pointer-events: auto;
+            height: 38px;
+            padding: 0 11px;
+            border-radius: 13px;
+            background: rgba(9, 23, 41, 0.78);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(186, 230, 253, 0.3);
+            color: #f8fafc;
+            font-size: 13px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        }
+
+        .icon-btn:active {
+            transform: scale(0.94);
+        }
+
+        /* Minikaart radar */
+        #minimap-canvas {
+            width: 108px;
+            height: 88px;
+            border-radius: 14px;
+            background: rgba(7, 21, 38, 0.8);
+            border: 1px solid rgba(186, 230, 253, 0.35);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+            align-self: flex-end;
+        }
+
+        /* Ülesande / sihi riba */
+        #quest-toast {
+            position: absolute;
+            top: clamp(66px, 12vh, 84px);
+            left: 12px;
+            max-width: calc(100vw - 136px);
+            background: rgba(10, 26, 46, 0.78);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(253, 224, 71, 0.32);
+            border-radius: 12px;
+            padding: 6px 11px;
+            font-size: clamp(11px, 2.9vw, 12.5px);
+            font-weight: 700;
+            color: #fef9c3;
+            line-height: 1.3;
+            pointer-events: none;
+            z-index: 14;
+        }
+
+        /* Sildumise nupp sadama lähedal */
+        #dock-btn {
+            position: absolute;
+            bottom: clamp(104px, 20vh, 134px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+            color: #1c1917;
+            border: 2px solid #fef9c3;
+            border-radius: 20px;
+            padding: 14px 24px;
+            font-size: clamp(15px, 4vw, 17px);
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 8px 26px rgba(234, 179, 8, 0.55);
+            z-index: 18;
+            display: none;
+            white-space: nowrap;
+            animation: pulseDock 1.4s ease-in-out infinite;
+        }
+
+        @keyframes pulseDock {
+            0%, 100% { transform: translateX(-50%) scale(1); }
+            50% { transform: translateX(-50%) scale(1.05); }
+        }
+
+        /* Meresõidu puutenupud */
+        #sea-controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 10px 14px max(14px, env(safe-area-inset-bottom)) 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            pointer-events: none;
+            z-index: 16;
+        }
+
+        .btn-pair {
+            display: flex;
+            gap: 9px;
+        }
+
+        .touch-ctrl {
+            pointer-events: auto;
+            min-width: clamp(74px, 19vw, 96px);
+            height: clamp(64px, 13.5vh, 76px);
+            border-radius: 20px;
+            background: rgba(10, 27, 48, 0.65);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 2px solid rgba(125, 211, 252, 0.42);
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 2px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
+            transition: transform 0.08s, background-color 0.08s;
+            touch-action: none;
+        }
+
+        .touch-ctrl.pressed {
+            transform: scale(0.93);
+            background: rgba(14, 165, 233, 0.48);
+            border-color: #fde047;
+        }
+
+        .touch-ctrl.sail-trim {
+            border-color: rgba(253, 224, 71, 0.45);
+        }
+
+        .touch-ctrl.sail-trim.pressed {
+            background: rgba(234, 179, 8, 0.45);
+        }
+
+        .ctrl-ico { font-size: 20px; line-height: 1; }
+        .ctrl-lbl { font-size: 10px; font-weight: 800; letter-spacing: 0.3px; }
+
+        /* Sadamas kõndimise puutejuhtimine */
+        #harbor-controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 12px 16px max(16px, env(safe-area-inset-bottom)) 16px;
+            display: none;
+            justify-content: space-between;
+            align-items: flex-end;
+            pointer-events: none;
+            z-index: 16;
+        }
+
+        #joystick-base {
+            pointer-events: auto;
+            width: 116px;
+            height: 116px;
+            border-radius: 50%;
+            background: rgba(15, 23, 42, 0.48);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+            touch-action: none;
+        }
+
+        #joystick-stick {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #fef08a, #f59e0b);
+            border: 2px solid #ffffff;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+            position: absolute;
+            pointer-events: none;
+        }
+
+        .harbor-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .harbor-btn {
+            pointer-events: auto;
+            min-width: 142px;
+            height: 54px;
+            padding: 0 16px;
+            border-radius: 18px;
+            border: 2px solid rgba(186, 230, 253, 0.45);
+            background: rgba(11, 29, 51, 0.78);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            color: #f8fafc;
+            font-size: 14px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+            cursor: pointer;
+        }
+
+        .harbor-btn.talk-ready {
+            background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+            border-color: #bbf7d0;
+            color: #ffffff;
+            transform: scale(1.04);
+        }
+
+        .harbor-btn.sail-out {
+            background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+            border-color: #bae6fd;
+        }
+
+        .harbor-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Dialoogiaken */
+        #dialog-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(6, 16, 29, 0.68);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            z-index: 30;
+        }
+
+        #dialog-overlay.hidden { display: none; }
+
+        .dialog-card {
+            background: linear-gradient(180deg, #fefce8 0%, #fef3c7 100%);
+            color: #292524;
+            border: 3px solid #92400e;
+            border-radius: 22px;
+            padding: 20px 22px;
+            width: 100%;
+            max-width: 390px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+        }
+
+        .dialog-top {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+            border-bottom: 1.5px solid rgba(146, 64, 14, 0.25);
+        }
+
+        .dialog-icon { font-size: 28px; }
+        .dialog-name { font-size: 18px; font-weight: 900; color: #78350f; }
+        .dialog-text { font-size: 14.5px; line-height: 1.5; color: #44403c; margin-bottom: 16px; }
+
+        .dialog-btns {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .d-btn {
+            width: 100%;
+            padding: 13px 15px;
+            border-radius: 14px;
+            border: 2px solid #78350f;
+            background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+            color: #ffffff;
+            font-size: 14.5px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .d-btn.sec {
+            background: #e7e5e4;
+            color: #292524;
+            border-color: #a8a29e;
+        }
+
+        .d-btn:active { transform: scale(0.97); }
+
+        /* Avakuva ja karile sõidu kuva */
+        .screen-overlay {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(11, 31, 56, 0.72) 0%, rgba(4, 13, 25, 0.94) 100%);
+            backdrop-filter: blur(7px);
+            -webkit-backdrop-filter: blur(7px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 22px;
+            text-align: center;
+            z-index: 35;
+            overflow-y: auto;
+        }
+
+        .screen-overlay.hidden { display: none; }
+
+        .pill-tag {
+            background: rgba(56, 189, 248, 0.18);
+            border: 1px solid rgba(125, 211, 252, 0.45);
+            color: #7dd3fc;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.3px;
+            text-transform: uppercase;
+            padding: 5px 14px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+        }
+
+        .hero-title {
+            font-size: clamp(28px, 7.6vw, 46px);
+            font-weight: 900;
+            line-height: 1.1;
+            background: linear-gradient(180deg, #ffffff 0%, #fde047 55%, #38bdf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .hero-desc {
+            font-size: clamp(14px, 3.6vw, 15.5px);
+            color: #e0f2fe;
+            max-width: 410px;
+            line-height: 1.45;
+            margin-bottom: 18px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            width: 100%;
+            max-width: 390px;
+            margin-bottom: 22px;
+        }
+
+        .info-box {
+            background: rgba(15, 38, 66, 0.8);
+            border: 1px solid rgba(125, 211, 252, 0.22);
+            border-radius: 14px;
+            padding: 9px 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-align: left;
+            font-size: 12px;
+            color: #f0f9ff;
+        }
+
+        .cta-btn {
+            background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%);
+            color: #ffffff;
+            border: 2px solid #bae6fd;
+            border-radius: 20px;
+            padding: 16px 38px;
+            font-size: 18px;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(2, 132, 199, 0.55);
+        }
+
+        .cta-btn:active { transform: scale(0.95); }
+    </style>
+</head>
+<body>
+    <div id="canvas-container">
+        <!-- Ülemine HUD -->
+        <div id="hud">
+            <div class="hud-col">
+                <div class="hud-row">
+                    <div class="hud-card">
+                        <span class="hud-label">Sadamapass</span>
+                        <div class="passport-row">
+                            <span class="stamp-badge" id="badge-orjaku">⚓ Orjaku</span>
+                            <span class="stamp-badge" id="badge-kardla">⚓ Kärdla</span>
+                        </div>
+                    </div>
+                    <div class="hud-card" id="card-speed">
+                        <span class="hud-label">Kiirus / Tuul</span>
+                        <span class="hud-val" id="val-speed">0.0 sõlme</span>
+                    </div>
+                    <div class="hud-card" id="card-trim">
+                        <span class="hud-label">Purjede trimm</span>
+                        <div id="trim-bar-wrap"><div id="trim-bar-fill"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hud-col" style="align-items: flex-end;">
+                <div class="hud-row">
+                    <div class="hud-card">
+                        <span class="hud-label">Kere</span>
+                        <span class="hud-val good" id="val-hull">100%</span>
+                    </div>
+                    <button class="icon-btn" id="btn-cam" aria-label="Vaheta kaamerat">📷 Vaade</button>
+                    <button class="icon-btn" id="btn-sound" aria-label="Heli">🔊</button>
+                </div>
+                <canvas id="minimap-canvas" width="216" height="176"></canvas>
+            </div>
+        </div>
+
+        <!-- Ülesande teavitus -->
+        <div id="quest-toast">🧭 Seila ümber Hiiumaa ning sildu Orjaku ja Kärdla sadamates!</div>
+
+        <!-- Sildumise nupp -->
+        <button id="dock-btn">⚓ Sildu: Orjaku sadam</button>
+
+        <!-- Meresõidu puutenupud -->
+        <div id="sea-controls">
+            <div class="btn-pair">
+                <button class="touch-ctrl" id="btn-left" aria-label="Vasakule">
+                    <span class="ctrl-ico">◀</span>
+                    <span class="ctrl-lbl">Vasak</span>
+                </button>
+                <button class="touch-ctrl" id="btn-right" aria-label="Paremale">
+                    <span class="ctrl-ico">▶</span>
+                    <span class="ctrl-lbl">Parem</span>
+                </button>
+            </div>
+            <div class="btn-pair">
+                <button class="touch-ctrl sail-trim" id="btn-trim-out" aria-label="Lase purje järele">
+                    <span class="ctrl-ico">🌬️</span>
+                    <span class="ctrl-lbl">Purjed -</span>
+                </button>
+                <button class="touch-ctrl sail-trim" id="btn-trim-in" aria-label="Pinguta purje">
+                    <span class="ctrl-ico">⛵</span>
+                    <span class="ctrl-lbl">Purjed +</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Sadamas kõndimise puutejuhtimine -->
+        <div id="harbor-controls">
+            <div id="joystick-base" aria-label="Kõndimise juhtkang">
+                <div id="joystick-stick"></div>
+            </div>
+            <div class="harbor-actions">
+                <button class="harbor-btn" id="btn-talk">💬 Räägi / Uuri</button>
+                <button class="harbor-btn sail-out" id="btn-board">⛵ Astu pardale ja merele</button>
+            </div>
+        </div>
+
+        <!-- Dialoogiaken sadamas -->
+        <div id="dialog-overlay" class="hidden">
+            <div class="dialog-card">
+                <div class="dialog-top">
+                    <span class="dialog-icon" id="dlg-icon">⚓</span>
+                    <h3 class="dialog-name" id="dlg-title">Sadamakapten</h3>
+                </div>
+                <p class="dialog-text" id="dlg-body">Tere tulemast sadamasse!</p>
+                <div class="dialog-btns" id="dlg-btns"></div>
+            </div>
+        </div>
+
+        <!-- Avakuva -->
+        <div id="start-overlay" class="screen-overlay">
+            <div class="pill-tag">3D Meresõit & Sadamaelu</div>
+            <h1 class="hero-title">Hiiumaa Purjereis 3D<br><span style="font-size: 0.65em;">Orjaku & Kärdla</span></h1>
+            <p class="hero-desc">Juhi ehtsat tiigipuust tekiga avamerepurjekat ümber Hiiumaa, seila kreenis Läänemere lainetel ning astu Orjaku ja Kärdla sadamates kaile, et kohtuda kohalikega ja avastada saart!</p>
+
+            <div class="info-grid">
+                <div class="info-box">
+                    <span style="font-size: 20px;">⛵</span>
+                    <span><strong>Päris purjekas</strong><br>Rooliratas, kreen, groot- ja eespuri</span>
+                </div>
+                <div class="info-box">
+                    <span style="font-size: 20px;">🗼</span>
+                    <span><strong>Hiiumaa 3D rannik</strong><br>Kõpu, Tahkuna, Kassari & Sääretirp</span>
+                </div>
+                <div class="info-box">
+                    <span style="font-size: 20px;">🚶</span>
+                    <span><strong>Päris inimesed kaidel</strong><br>Jaluta Orjaku ja Kärdla sadamates</span>
+                </div>
+                <div class="info-box">
+                    <span style="font-size: 20px;">📷</span>
+                    <span><strong>3 kaameravaadet</strong><br>Ahtrivaade, rooliratas ja rannik</span>
+                </div>
+            </div>
+
+            <button class="cta-btn" id="btn-start">Heiska purjed!</button>
+        </div>
+
+        <!-- Karile sõidu kuva -->
+        <div id="rescue-overlay" class="screen-overlay hidden">
+            <div class="pill-tag" style="color: #fda4af; border-color: rgba(251, 113, 133, 0.45);">Madalik!</div>
+            <h2 class="hero-title" style="font-size: clamp(26px, 7vw, 38px);">Laeva kere sai kannatada</h2>
+            <p class="hero-desc">Sõitsid liiga madalasse rannavette. Rannavalve pukseeris su purjeka lähimasse sadamasse remonti.</p>
+            <button class="cta-btn" id="btn-rescue">Jätka reisi (kere 100%)</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * HIIUMAA PURJEREIS 3D – ORJAKU & KÄRDLA
+         * Täismahus 3D Three.js rakendus realistliku purjeka, Läänemere lainetuse,
+         * Hiiumaa maastiku ning Orjaku ja Kärdla sadamates jalutamisega.
+         */
+
+        // --- 1. PROTSEDUURILINE HELISÜNTESAATOR (Web Audio API) ---
+        class OceanAudio {
+            constructor() {
+                this.ctx = null;
+                this.muted = localStorage.getItem('hiiumaa_3d_muted') === 'true';
+                this.seaGain = null;
+                this.stepCooldown = 0;
+                this.updateIcon();
+            }
+
+            unlock() {
+                if (!this.ctx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) {
+                        this.ctx = new AC();
+                        this.setupWavesSound();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggle() {
+                this.muted = !this.muted;
+                localStorage.setItem('hiiumaa_3d_muted', this.muted);
+                this.updateIcon();
+                if (!this.muted) {
+                    this.unlock();
+                    this.playChime();
+                } else {
+                    this.setSeaLevel(0);
+                }
+            }
+
+            updateIcon() {
+                const b = document.getElementById('btn-sound');
+                if (b) b.textContent = this.muted ? '🔇' : '🔊';
+            }
+
+            setupWavesSound() {
+                if (!this.ctx) return;
+                try {
+                    const len = this.ctx.sampleRate * 3;
+                    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                    const ch = buf.getChannelData(0);
+                    let last = 0;
+                    for (let i = 0; i < len; i++) {
+                        const white = Math.random() * 2 - 1;
+                        ch[i] = (last + 0.02 * white) / 1.02;
+                        last = ch[i];
+                        ch[i] *= 2.5;
+                    }
+                    const src = this.ctx.createBufferSource();
+                    src.buffer = buf;
+                    src.loop = true;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.value = 340;
+
+                    this.seaGain = this.ctx.createGain();
+                    this.seaGain.gain.value = 0.0001;
+
+                    src.connect(filter);
+                    filter.connect(this.seaGain);
+                    this.seaGain.connect(this.ctx.destination);
+                    src.start();
+                } catch (e) {}
+            }
+
+            setSeaLevel(ratio) {
+                if (!this.ctx || !this.seaGain) return;
+                try {
+                    const target = this.muted ? 0.0001 : (0.015 + Math.min(1, ratio) * 0.05);
+                    this.seaGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.25);
+                } catch (e) {}
+            }
+
+            playHarborBell() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    [880, 1318.5, 1760].forEach((f, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(f, now);
+                        gain.gain.setValueAtTime(0.16 / (idx + 1), now);
+                        gain.gain.exponentialRampToValueAtTime(0.0008, now + 1.5 - idx * 0.2);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + 1.55);
+                    });
+                } catch (e) {}
+            }
+
+            playChime() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    [392.0, 493.88, 587.33, 783.99].forEach((f, i) => {
+                        const t = now + i * 0.06;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(f, t);
+                        gain.gain.setValueAtTime(0.14, t);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(t);
+                        osc.stop(t + 0.56);
+                    });
+                } catch (e) {}
+            }
+
+            playSeagull() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(1450, now);
+                    osc.frequency.linearRampToValueAtTime(1920, now + 0.09);
+                    osc.frequency.exponentialRampToValueAtTime(980, now + 0.35);
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.linearRampToValueAtTime(0.055, now + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.37);
+                } catch (e) {}
+            }
+
+            playWoodFootstep() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(130 + Math.random() * 20, now);
+                    osc.frequency.exponentialRampToValueAtTime(52, now + 0.06);
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.07);
+                } catch (e) {}
+            }
+
+            playHullBump() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(110, now);
+                    osc.frequency.exponentialRampToValueAtTime(34, now + 0.3);
+                    gain.gain.setValueAtTime(0.24, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.31);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.32);
+                } catch (e) {}
+            }
+        }
+
+        // --- 2. MÄNGU GLOBAALSED OLEKUD JA KONSTANDID ---
+        const MODE = { START: 'START', SEA: 'SEA', HARBOR: 'HARBOR' };
+        let gameMode = MODE.START;
+        let activeHarborKey = null; // 'orjaku' või 'kardla'
+
+        const CAM_VIEWS = ['CHASE', 'COCKPIT', 'COASTAL'];
+        let camViewIdx = 0;
+
+        let hullHealth = 100;
+        let stamps = { orjaku: false, kardla: false };
+        let story = {
+            hasSmokedFlounder: false,
+            deliveredFlounder: false,
+            orjakuTowerVisited: false,
+            kardlaCraterVisited: false,
+            visitedQuarters: new Set()
+        };
+
+        // Purjeka füüsika
+        // Kaardi koordinaadisüsteem: X = ida (+), Z = lõuna (+), põhi = -Z
+        const boatState = {
+            x: 80,
+            z: 340,
+            heading: -Math.PI * 0.72, // radiaanides (0 = ida/+X, -PI/2 = põhi/-Z)
+            speed: 0,
+            rudderAngle: 0,
+            sailTrim: 0.55, // 0.15 (täiesti järel) .. 1.0 (tihedalt pingul)
+            heelAngle: 0,
+            bumpCooldown: 0
+        };
+
+        const windState = {
+            angle: -Math.PI * 0.35, // edelatuul (puhub kirdesse)
+            speedKnots: 14,
+            timer: 18
+        };
+
+        // Kõndimise olek sadamas
+        const walkState = {
+            x: 0,
+            z: 0,
+            facing: 0,
+            walkCycle: 0,
+            isMoving: false
+        };
+
+        // Juhtimissisendid
+        const controls = {
+            left: false,
+            right: false,
+            trimIn: false,
+            trimOut: false,
+            joyActive: false,
+            joyX: 0,
+            joyZ: 0,
+            joyTouchId: null,
+            keyUp: false,
+            keyDown: false,
+            keyLeft: false,
+            keyRight: false
+        };
+
+        // --- 3. THREE.JS STSEENI, KAAMERA JA VALGUSTUSE SEADISTUS ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x8ecae6, 0.00068);
+
+        const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.5, 4500);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.08;
+        container.insertBefore(renderer.domElement, container.firstChild);
+
+        const audio = new OceanAudio();
+
+        // Taevakuppel päikesehelgiga
+        function createSkyDome() {
+            const skyCanvas = document.createElement('canvas');
+            skyCanvas.width = 32;
+            skyCanvas.height = 256;
+            const sctx = skyCanvas.getContext('2d');
+            const grad = sctx.createLinearGradient(0, 0, 0, 256);
+            grad.addColorStop(0.0, '#1d4ed8');
+            grad.addColorStop(0.42, '#38bdf8');
+            grad.addColorStop(0.55, '#bae6fd');
+            grad.addColorStop(0.65, '#fef9c3');
+            grad.addColorStop(1.0, '#0c4a6e');
+            sctx.fillStyle = grad;
+            sctx.fillRect(0, 0, 32, 256);
+
+            const tex = new THREE.CanvasTexture(skyCanvas);
+            const geo = new THREE.SphereGeometry(2600, 24, 16);
+            const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false });
+            const dome = new THREE.Mesh(geo, mat);
+            scene.add(dome);
+        }
+        createSkyDome();
+
+        // Valgustus: Läänemere suvine päike + taeva/mere peegeldusvalgus
+        const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x0f4c81, 0.72);
+        scene.add(hemiLight);
+
+        const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
+        sunLight.position.set(320, 420, 260);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 2048;
+        sunLight.shadow.mapSize.height = 2048;
+        sunLight.shadow.camera.near = 10;
+        sunLight.shadow.camera.far = 1400;
+        const d = 240;
+        sunLight.shadow.camera.left = -d;
+        sunLight.shadow.camera.right = d;
+        sunLight.shadow.camera.top = d;
+        sunLight.shadow.camera.bottom = -d;
+        sunLight.shadow.bias = -0.0005;
+        scene.add(sunLight);
+        scene.add(sunLight.target);
+
+        // Päikeseketas taevas
+        const sunDisc = new THREE.Mesh(
+            new THREE.SphereGeometry(48, 16, 16),
+            new THREE.MeshBasicMaterial({ color: 0xfef08a, fog: false })
+        );
+        sunDisc.position.set(1100, 1250, 900);
+        scene.add(sunDisc);
+
+        // --- 4. DÜNAAMILINE 3D LÄÄNEMERI JA KIILUVESI ---
+        const oceanGeo = new THREE.PlaneGeometry(4200, 4200, 96, 96);
+        oceanGeo.rotateX(-Math.PI / 2);
+        const oceanBasePos = Float32Array.from(oceanGeo.attributes.position.array);
+
+        const oceanMat = new THREE.MeshStandardMaterial({
+            color: 0x0b4f78,
+            roughness: 0.22,
+            metalness: 0.18,
+            flatShading: false
+        });
+        const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+        oceanMesh.receiveShadow = true;
+        scene.add(oceanMesh);
+
+        // Valged vahutavad kiiluveejäljed ahtri taga
+        const wakeParticles = [];
+        const wakeGeo = new THREE.CircleGeometry(1.4, 10);
+        wakeGeo.rotateX(-Math.PI / 2);
+
+        function spawnWakeFoam(x, z, scale) {
+            const mat = new THREE.MeshBasicMaterial({
+                color: 0xf0f9ff,
+                transparent: true,
+                opacity: 0.65,
+                depthWrite: false
+            });
+            const m = new THREE.Mesh(wakeGeo, mat);
+            m.position.set(x, 0.25, z);
+            m.scale.set(scale, 1, scale);
+            scene.add(m);
+            wakeParticles.push({ mesh: m, life: 1.0, grow: 1.8 });
+        }
+
+        function updateOceanAndWake(time, dt, centerX, centerZ) {
+            // Liiguta ookeanivõrku sujuvalt kaasa
+            const snap = 40;
+            const ox = Math.round(centerX / snap) * snap;
+            const oz = Math.round(centerZ / snap) * snap;
+            oceanMesh.position.set(ox, 0, oz);
+
+            const pos = oceanGeo.attributes.position;
+            const arr = pos.array;
+            for (let i = 0; i < arr.length; i += 3) {
+                const wx = oceanBasePos[i] + ox;
+                const wz = oceanBasePos[i + 2] + oz;
+                // Mitmekihiline Läänemere lainetus
+                const w1 = Math.sin(wx * 0.032 + time * 1.9) * 0.55;
+                const w2 = Math.cos(wz * 0.028 + time * 1.5) * 0.48;
+                const w3 = Math.sin((wx + wz) * 0.055 - time * 2.4) * 0.25;
+                arr[i + 1] = w1 + w2 + w3;
+            }
+            pos.needsUpdate = true;
+            oceanGeo.computeVertexNormals();
+
+            for (let i = wakeParticles.length - 1; i >= 0; i--) {
+                const p = wakeParticles[i];
+                p.life -= dt * 0.42;
+                p.mesh.scale.x += p.grow * dt;
+                p.mesh.scale.z += p.grow * dt;
+                p.mesh.material.opacity = Math.max(0, p.life * 0.6);
+                if (p.life <= 0) {
+                    scene.remove(p.mesh);
+                    p.mesh.material.dispose();
+                    wakeParticles.splice(i, 1);
+                }
+            }
+        }
+
+        // --- 5. PROTSEDUURILISED TEKSTUURID (Tiigipuu tekk ja puidust paadisild) ---
+        function createTeakDeckTexture() {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#b4692e';
+            ctx.fillRect(0, 0, 256, 256);
+
+            const plankW = 16;
+            for (let x = 0; x < 256; x += plankW) {
+                const shade = (Math.sin(x * 0.7) * 12) | 0;
+                ctx.fillStyle = `rgb(${178 + shade}, ${106 + shade}, ${48 + (shade >> 1)})`;
+                ctx.fillRect(x + 1, 0, plankW - 2, 256);
+                // Must pigivuuk plankude vahel (ehtne jahitekk)
+                ctx.fillStyle = '#1c1917';
+                ctx.fillRect(x, 0, 1.5, 256);
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(2, 5);
+            return tex;
+        }
+
+        function createPierWoodTexture() {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 256;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#784824';
+            ctx.fillRect(0, 0, 256, 256);
+            for (let y = 0; y < 256; y += 16) {
+                const v = (Math.cos(y * 0.5) * 14) | 0;
+                ctx.fillStyle = `rgb(${128 + v}, ${82 + v}, ${46 + (v >> 1)})`;
+                ctx.fillRect(0, y + 1, 256, 14);
+                ctx.fillStyle = '#29170b';
+                ctx.fillRect(0, y, 256, 2);
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        const teakTexture = createTeakDeckTexture();
+        const pierWoodTexture = createPierWoodTexture();
+
+        // --- 6. REALISTLIKUD 3D INIMESED ("Päris inimesed") ---
+        function createRealisticPerson(opts = {}) {
+            const skinCol = opts.skin || 0xf1c29b;
+            const jacketCol = opts.jacket || 0xeab308;
+            const pantsCol = opts.pants || 0x1e3a8a;
+            const hairCol = opts.hair || 0x451a03;
+            const hasCap = opts.cap !== false;
+            const capCol = opts.capColor || 0x0f172a;
+
+            const root = new THREE.Group();
+
+            const skinMat = new THREE.MeshStandardMaterial({ color: skinCol, roughness: 0.55 });
+            const jacketMat = new THREE.MeshStandardMaterial({ color: jacketCol, roughness: 0.45 });
+            const pantsMat = new THREE.MeshStandardMaterial({ color: pantsCol, roughness: 0.65 });
+            const shoeMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
+            const hairMat = new THREE.MeshStandardMaterial({ color: hairCol, roughness: 0.7 });
+            const capMat = new THREE.MeshStandardMaterial({ color: capCol, roughness: 0.5 });
+
+            // Vaagen (pelvis)
+            const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.15, 0.18, 14), pantsMat);
+            pelvis.position.y = 0.92;
+            pelvis.castShadow = true;
+            root.add(pelvis);
+
+            // Ülakeha (torso) - loomuliku koonuse kujuga purjetamisjope
+            const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.16, 0.52, 16), jacketMat);
+            torso.position.y = 1.25;
+            torso.castShadow = true;
+            root.add(torso);
+
+            // Jope krae ja lukk
+            const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.08, 14), jacketMat);
+            collar.position.y = 1.53;
+            root.add(collar);
+
+            const zipper = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.50, 0.02), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+            zipper.position.set(0, 1.25, 0.175);
+            root.add(zipper);
+
+            // Pea ja kael (liigendatud, et inimene saaks pead pöörata)
+            const headPivot = new THREE.Group();
+            headPivot.position.set(0, 1.56, 0);
+            root.add(headPivot);
+
+            const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.10, 12), skinMat);
+            neck.position.y = 0.04;
+            headPivot.add(neck);
+
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 18, 16), skinMat);
+            head.scale.set(0.92, 1.08, 0.98);
+            head.position.y = 0.18;
+            head.castShadow = true;
+            headPivot.add(head);
+
+            // Näojooned: nina, silmad, kulmud, naeratus
+            const nose = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.055, 8), skinMat);
+            nose.rotation.x = Math.PI * 0.42;
+            nose.position.set(0, 0.17, 0.135);
+            headPivot.add(nose);
+
+            const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const pupilMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+            [-0.045, 0.045].forEach((ex) => {
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 10), eyeWhiteMat);
+                eye.position.set(ex, 0.20, 0.118);
+                headPivot.add(eye);
+
+                const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.010, 8, 8), pupilMat);
+                pupil.position.set(ex, 0.20, 0.132);
+                headPivot.add(pupil);
+            });
+
+            // Juuksed ja nokamüts / kaptenimüts
+            const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.138, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), hairMat);
+            hairBack.position.set(0, 0.19, -0.015);
+            headPivot.add(hairBack);
+
+            if (hasCap) {
+                const capCrown = new THREE.Mesh(new THREE.SphereGeometry(0.142, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), capMat);
+                capCrown.position.set(0, 0.20, 0);
+                headPivot.add(capCrown);
+
+                const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.015, 16, 1, false, -Math.PI * 0.35, Math.PI * 0.7), capMat);
+                brim.position.set(0, 0.21, 0.07);
+                brim.rotation.x = 0.12;
+                headPivot.add(brim);
+            }
+
+            // Liigendatud käed (õlg -> küünarnukk -> labakäsi)
+            function buildArm(side) {
+                const shoulder = new THREE.Group();
+                shoulder.position.set(side * 0.23, 1.46, 0);
+
+                const shoulderCap = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), jacketMat);
+                shoulder.add(shoulderCap);
+
+                const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.05, 0.28, 12), jacketMat);
+                upperArm.position.y = -0.14;
+                upperArm.castShadow = true;
+                shoulder.add(upperArm);
+
+                const elbow = new THREE.Group();
+                elbow.position.set(0, -0.28, 0);
+                shoulder.add(elbow);
+
+                const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 10), jacketMat);
+                elbow.add(elbowJoint);
+
+                const foreArm = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.04, 0.25, 12), jacketMat);
+                foreArm.position.y = -0.125;
+                foreArm.castShadow = true;
+                elbow.add(foreArm);
+
+                const hand = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), skinMat);
+                hand.scale.set(0.85, 1.15, 0.75);
+                hand.position.y = -0.27;
+                elbow.add(hand);
+
+                root.add(shoulder);
+                return { shoulder, elbow };
+            }
+
+            // Liigendatud jalad (puus -> põlv -> purjetamisking)
+            function buildLeg(side) {
+                const hip = new THREE.Group();
+                hip.position.set(side * 0.095, 0.86, 0);
+
+                const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.065, 0.40, 12), pantsMat);
+                thigh.position.y = -0.20;
+                thigh.castShadow = true;
+                hip.add(thigh);
+
+                const knee = new THREE.Group();
+                knee.position.set(0, -0.40, 0);
+                hip.add(knee);
+
+                const kneeJoint = new THREE.Mesh(new THREE.SphereGeometry(0.062, 10, 10), pantsMat);
+                knee.add(kneeJoint);
+
+                const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.052, 0.38, 12), pantsMat);
+                shin.position.y = -0.19;
+                shin.castShadow = true;
+                knee.add(shin);
+
+                const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.23), shoeMat);
+                shoe.position.set(0, -0.40, 0.045);
+                shoe.castShadow = true;
+                knee.add(shoe);
+
+                root.add(hip);
+                return { hip, knee };
+            }
+
+            const leftArm = buildArm(-1);
+            const rightArm = buildArm(1);
+            const leftLeg = buildLeg(-1);
+            const rightLeg = buildLeg(1);
+
+            return {
+                root,
+                torso,
+                headPivot,
+                leftArm,
+                rightArm,
+                leftLeg,
+                rightLeg
+            };
+        }
+
+        function animatePersonWalk(rig, cycle, speedFactor) {
+            if (speedFactor > 0.05) {
+                const swing = Math.sin(cycle) * 0.58 * speedFactor;
+                const oppSwing = Math.sin(cycle + Math.PI) * 0.58 * speedFactor;
+
+                rig.leftLeg.hip.rotation.x = swing;
+                rig.rightLeg.hip.rotation.x = oppSwing;
+
+                rig.leftLeg.knee.rotation.x = Math.max(0, -Math.sin(cycle) * 0.65) * speedFactor;
+                rig.rightLeg.knee.rotation.x = Math.max(0, -Math.sin(cycle + Math.PI) * 0.65) * speedFactor;
+
+                rig.leftArm.shoulder.rotation.x = oppSwing * 0.75;
+                rig.rightArm.shoulder.rotation.x = swing * 0.75;
+                rig.leftArm.elbow.rotation.x = -0.25 - Math.abs(swing) * 0.25;
+                rig.rightArm.elbow.rotation.x = -0.25 - Math.abs(oppSwing) * 0.25;
+
+                rig.root.position.y = Math.abs(Math.cos(cycle)) * 0.04 * speedFactor;
+            } else {
+                // Rahulik seismine ja hingamine
+                rig.leftLeg.hip.rotation.x *= 0.85;
+                rig.rightLeg.hip.rotation.x *= 0.85;
+                rig.leftLeg.knee.rotation.x *= 0.85;
+                rig.rightLeg.knee.rotation.x *= 0.85;
+                rig.leftArm.shoulder.rotation.x = Math.sin(performance.now() * 0.002) * 0.04;
+                rig.rightArm.shoulder.rotation.x = -Math.sin(performance.now() * 0.002) * 0.04;
+                rig.leftArm.elbow.rotation.x = -0.15;
+                rig.rightArm.elbow.rotation.x = -0.15;
+            }
+        }
+
+        // --- 7. REALISTLIK 3D PURJEKAS ("Päris purjekas") ---
+        function buildRealisticSailboat() {
+            const boatRoot = new THREE.Group();
+            const heelGroup = new THREE.Group(); // Kreeni ja lainetuse kalde grupp
+            boatRoot.add(heelGroup);
+
+            // 1. Loftsitud laevakere (vöör +Z suunas kohalikus koordinaadis, ahter -Z)
+            const sections = [
+                { z: 6.2, halfW: 0.02, keelY: 0.15, deckY: 1.38 },
+                { z: 4.5, halfW: 0.85, keelY: -0.45, deckY: 1.30 },
+                { z: 2.2, halfW: 1.58, keelY: -0.78, deckY: 1.22 },
+                { z: 0.0, halfW: 1.85, keelY: -0.88, deckY: 1.15 },
+                { z: -2.4, halfW: 1.72, keelY: -0.72, deckY: 1.12 },
+                { z: -4.6, halfW: 1.32, keelY: -0.25, deckY: 1.14 }
+            ];
+
+            const hullPositions = [];
+            const hullIndices = [];
+            const ringVerts = 7; // vasak tekk -> vasak parras -> kiil -> parem parras -> parem tekk
+
+            sections.forEach((s) => {
+                const midY = (s.keelY + s.deckY) * 0.45;
+                const pts = [
+                    [-s.halfW, s.deckY, s.z],
+                    [-s.halfW * 1.04, midY, s.z],
+                    [-s.halfW * 0.55, s.keelY * 0.85, s.z],
+                    [0, s.keelY, s.z],
+                    [s.halfW * 0.55, s.keelY * 0.85, s.z],
+                    [s.halfW * 1.04, midY, s.z],
+                    [s.halfW, s.deckY, s.z]
+                ];
+                pts.forEach((p) => hullPositions.push(p[0], p[1], p[2]));
+            });
+
+            for (let i = 0; i < sections.length - 1; i++) {
+                for (let j = 0; j < ringVerts - 1; j++) {
+                    const a = i * ringVerts + j;
+                    const b = a + 1;
+                    const c = (i + 1) * ringVerts + j;
+                    const d = c + 1;
+                    hullIndices.push(a, c, b);
+                    hullIndices.push(b, c, d);
+                }
+            }
+
+            // Ahtripeegel (transom)
+            const lastOff = (sections.length - 1) * ringVerts;
+            for (let j = 1; j < ringVerts - 1; j++) {
+                hullIndices.push(lastOff, lastOff + j, lastOff + j + 1);
+            }
+
+            const hullGeo = new THREE.BufferGeometry();
+            hullGeo.setAttribute('position', new THREE.Float32BufferAttribute(hullPositions, 3));
+            hullGeo.setIndex(hullIndices);
+            hullGeo.computeVertexNormals();
+
+            const hullMat = new THREE.MeshStandardMaterial({
+                color: 0x0f294a, // Sügav tumesinine avamerejahi kere
+                roughness: 0.25,
+                metalness: 0.15,
+                side: THREE.DoubleSide
+            });
+            const hullMesh = new THREE.Mesh(hullGeo, hullMat);
+            hullMesh.castShadow = true;
+            hullMesh.receiveShadow = true;
+            heelGroup.add(hullMesh);
+
+            // Valge veeliini triip ja pardaliist
+            const stripeGeo = new THREE.BoxGeometry(3.76, 0.14, 9.6);
+            const stripeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 });
+            const stripe = new THREE.Mesh(stripeGeo, stripeMat);
+            stripe.position.set(0, 0.32, 0.5);
+            heelGroup.add(stripe);
+
+            // Kiil ja roolileht vee all
+            const keel = new THREE.Mesh(
+                new THREE.BoxGeometry(0.18, 1.4, 2.1),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b })
+            );
+            keel.position.set(0, -1.35, 0.1);
+            heelGroup.add(keel);
+
+            // Tiigipuust tekk (teak deck)
+            const deckShape = new THREE.Shape();
+            deckShape.moveTo(0, 6.2);
+            deckShape.quadraticCurveTo(1.75, 2.8, 1.84, 0.0);
+            deckShape.quadraticCurveTo(1.68, -2.6, 1.30, -4.6);
+            deckShape.lineTo(-1.30, -4.6);
+            deckShape.quadraticCurveTo(-1.68, -2.6, -1.84, 0.0);
+            deckShape.quadraticCurveTo(-1.75, 2.8, 0, 6.2);
+
+            const deckGeo = new THREE.ShapeGeometry(deckShape);
+            deckGeo.rotateX(Math.PI / 2);
+            const deckMat = new THREE.MeshStandardMaterial({
+                map: teakTexture,
+                roughness: 0.65,
+                side: THREE.DoubleSide
+            });
+            const deckMesh = new THREE.Mesh(deckGeo, deckMat);
+            deckMesh.position.y = 1.18;
+            deckMesh.receiveShadow = true;
+            heelGroup.add(deckMesh);
+
+            // Kajuti pealisehitus (coachroof) toonitud akendega
+            const cabinGeo = new THREE.BoxGeometry(2.15, 0.62, 4.1);
+            const cabinMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 });
+            const cabin = new THREE.Mesh(cabinGeo, cabinMat);
+            cabin.position.set(0, 1.48, 0.75);
+            cabin.castShadow = true;
+            heelGroup.add(cabin);
+
+            const winMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.8 });
+            [-1.08, 1.08].forEach((wx) => {
+                const win = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 2.8), winMat);
+                win.position.set(wx, 1.52, 0.75);
+                heelGroup.add(win);
+            });
+
+            // Kokpit (roolimehe süvend ahtris)
+            const cockpitFloor = new THREE.Mesh(
+                new THREE.BoxGeometry(1.6, 0.1, 2.4),
+                new THREE.MeshStandardMaterial({ map: teakTexture, roughness: 0.7 })
+            );
+            cockpitFloor.position.set(0, 0.86, -2.7);
+            heelGroup.add(cockpitFloor);
+
+            // Roolisammas ja pöörlev tiigipuust rooliratas
+            const pedestal = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.11, 0.14, 0.82, 12),
+                new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.3 })
+            );
+            pedestal.position.set(0, 1.25, -3.35);
+            heelGroup.add(pedestal);
+
+            const wheelGroup = new THREE.Group();
+            wheelGroup.position.set(0, 1.55, -3.48);
+            heelGroup.add(wheelGroup);
+
+            const wheelMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.35 });
+            const wheelRim = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.032, 10, 24), wheelMat);
+            wheelGroup.add(wheelRim);
+
+            for (let s = 0; s < 6; s++) {
+                const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.82, 8), wheelMat);
+                spoke.rotation.z = (s / 6) * Math.PI;
+                wheelGroup.add(spoke);
+            }
+
+            // Roostevabast terasest reelingu-postid ja vöörikantsel
+            const steelMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 });
+            [
+                [-1.3, 1.18, -4.1], [1.3, 1.18, -4.1],
+                [-1.75, 1.18, -1.2], [1.75, 1.18, -1.2],
+                [-1.65, 1.22, 2.0], [1.65, 1.22, 2.0],
+                [-0.65, 1.32, 4.9], [0.65, 1.32, 4.9]
+            ].forEach((pos) => {
+                const st = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.58, 8), steelMat);
+                st.position.set(pos[0], pos[1] + 0.29, pos[2]);
+                heelGroup.add(st);
+            });
+
+            // Mast, saalingud ja vandid
+            const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.11, 12.6, 14), steelMat);
+            mast.position.set(0, 7.6, 1.35);
+            mast.castShadow = true;
+            heelGroup.add(mast);
+
+            const spreader = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.05, 0.08), steelMat);
+            spreader.position.set(0, 8.4, 1.35);
+            heelGroup.add(spreader);
+
+            // Vandid ja staagid (peened terastrossid)
+            function addStay(p1, p2) {
+                const dist = p1.distanceTo(p2);
+                const stay = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, dist, 6), steelMat);
+                stay.position.copy(p1).add(p2).multiplyScalar(0.5);
+                stay.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p2.clone().sub(p1).normalize());
+                heelGroup.add(stay);
+            }
+            addStay(new THREE.Vector3(0, 13.7, 1.35), new THREE.Vector3(0, 1.38, 6.1));   // Eesstaak
+            addStay(new THREE.Vector3(0, 13.7, 1.35), new THREE.Vector3(0, 1.15, -4.55)); // Ahterstaak
+            addStay(new THREE.Vector3(0, 13.5, 1.35), new THREE.Vector3(-1.78, 1.18, 1.1));
+            addStay(new THREE.Vector3(0, 13.5, 1.35), new THREE.Vector3(1.78, 1.18, 1.1));
+
+            // Kumera tuulekõhuga 3D purjed (Grootpuri + Eespuri/Foka)
+            function createCurvedSailGeo(widthM, heightM, camber) {
+                const segX = 12;
+                const segY = 16;
+                const positions = [];
+                const uvs = [];
+                const indices = [];
+
+                for (let iy = 0; iy <= segY; iy++) {
+                    const v = iy / segY;
+                    const rowWidth = widthM * (1 - v * 0.88);
+                    for (let ix = 0; ix <= segX; ix++) {
+                        const u = ix / segX;
+                        const z = -u * rowWidth;
+                        const y = v * heightM;
+                        // Aerodünaamiline purje kumerus tuules
+                        const belly = Math.sin(u * Math.PI) * Math.sin((1 - v * 0.6) * Math.PI * 0.85) * camber;
+                        positions.push(belly, y, z);
+                        uvs.push(u, v);
+                    }
+                }
+
+                for (let iy = 0; iy < segY; iy++) {
+                    for (let ix = 0; ix < segX; ix++) {
+                        const a = iy * (segX + 1) + ix;
+                        const b = a + 1;
+                        const c = (iy + 1) * (segX + 1) + ix;
+                        const d = c + 1;
+                        indices.push(a, b, c);
+                        indices.push(b, d, c);
+                    }
+                }
+
+                const g = new THREE.BufferGeometry();
+                g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+                g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+                g.setIndex(indices);
+                g.computeVertexNormals();
+                return g;
+            }
+
+            const sailMat = new THREE.MeshStandardMaterial({
+                color: 0xfefce8,
+                roughness: 0.48,
+                side: THREE.DoubleSide
+            });
+
+            // Poom ja grootpuri
+            const boomGroup = new THREE.Group();
+            boomGroup.position.set(0, 2.35, 1.35);
+            heelGroup.add(boomGroup);
+
+            const boomSpar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 4.9, 10), steelMat);
+            boomSpar.rotation.x = Math.PI / 2;
+            boomSpar.position.z = -2.45;
+            boomGroup.add(boomSpar);
+
+            const mainSailMesh = new THREE.Mesh(createCurvedSailGeo(4.7, 11.0, 0.72), sailMat);
+            mainSailMesh.position.y = 0.12;
+            mainSailMesh.castShadow = true;
+            boomGroup.add(mainSailMesh);
+
+            // Eespuri (Foka / Genua)
+            const jibGroup = new THREE.Group();
+            jibGroup.position.set(0, 1.55, 5.85);
+            heelGroup.add(jibGroup);
+
+            const jibMesh = new THREE.Mesh(createCurvedSailGeo(4.2, 10.6, 0.58), sailMat);
+            jibMesh.rotation.x = -0.36;
+            jibMesh.castShadow = true;
+            jibGroup.add(jibMesh);
+
+            // Roolimees kokpitis rooliratta taga
+            const helmsman = createRealisticPerson({
+                jacket: 0x0284c7,
+                pants: 0xf1f5f9,
+                cap: true,
+                capColor: 0xffffff
+            });
+            helmsman.root.position.set(0.48, 0.88, -3.75);
+            // Käed ulatuvad rooliratta poole
+            helmsman.leftArm.shoulder.rotation.x = -0.95;
+            helmsman.leftArm.shoulder.rotation.z = 0.25;
+            helmsman.leftArm.elbow.rotation.x = -0.45;
+            helmsman.rightArm.shoulder.rotation.x = -0.95;
+            helmsman.rightArm.shoulder.rotation.z = -0.25;
+            helmsman.rightArm.elbow.rotation.x = -0.45;
+            heelGroup.add(helmsman.root);
+
+            return {
+                root: boatRoot,
+                heelGroup,
+                wheelGroup,
+                boomGroup,
+                jibGroup,
+                mainSailMesh,
+                jibMesh,
+                helmsman
+            };
+        }
+
+        const playerBoat = buildRealisticSailboat();
+        scene.add(playerBoat.root);
+
+        // --- 8. HIIUMAA 3D SAAR, KASSARI, TULETORNID JA SADAMAD ---
+        // Hiiumaa rannikujoone koordinaadid (X = ida, Z = lõuna)
+        const HIIUMAA_COAST = [
+            { x: -640, z: -20 },   // Ristna / Kõpu läänetipp
+            { x: -460, z: -90 },   // Kõpu põhjarannik
+            { x: -240, z: -120 },  // Luidja / Paope
+            { x: -80,  z: -240 },  // Reigi / Kõrgessaare
+            { x: 60,   z: -510 },  // Tahkuna lääneserv
+            { x: 145,  z: -575 },  // Tahkuna poolsaare tipp
+            { x: 225,  z: -495 },  // Tahkuna idaserv
+            { x: 265,  z: -290 },  // Lehtma / Tareste
+            { x: 345,  z: -215 },  // Kärdla lahe läänekallas
+            { x: 435,  z: -205 },  // Kärdla sadam
+            { x: 530,  z: -245 },  // Kärdla idarannik
+            { x: 720,  z: -165 },  // Kukka / Hiiessaare
+            { x: 860,  z: 10 },    // Suuresadam / Sääre
+            { x: 930,  z: 205 },   // Heltermaa
+            { x: 850,  z: 365 },   // Sarve poolsaar
+            { x: 660,  z: 420 },   // Salinõmme
+            { x: 470,  z: 375 },   // Käina laht
+            { x: 310,  z: 405 },   // Orjaku väin
+            { x: 130,  z: 380 },   // Luguse / Jausa
+            { x: -40,  z: 485 },   // Emmaste / Sõru
+            { x: -210, z: 405 },   // Nurste
+            { x: -340, z: 225 },   // Haldi / Vanamõisa laht
+            { x: -490, z: 95 }     // Kõpu lõunarannik
+        ];
+
+        const KASSARI_COAST = [
+            { x: 270, z: 455 },    // Orjaku
+            { x: 430, z: 440 },    // Kassari põhi
+            { x: 585, z: 475 },    // Taguküla
+            { x: 560, z: 555 },    // Kassari kagu
+            { x: 400, z: 565 },    // Sääretirbi algus
+            { x: 225, z: 755 },    // Sääretirbi maasäär
+            { x: 195, z: 775 },    // Sääretirbi tipp
+            { x: 215, z: 725 },    // Sääretirbi lääneserv
+            { x: 340, z: 545 },    // Orjaku laht
+            { x: 255, z: 505 }     // Orjaku sadamakai
+        ];
+
+        const HARBOR_LOCATIONS = {
+            orjaku: {
+                key: 'orjaku',
+                name: 'Orjaku sadam',
+                x: 235,
+                z: 525,
+                dockRadius: 68,
+                exitHeading: Math.PI * 0.75
+            },
+            kardla: {
+                key: 'kardla',
+                name: 'Kärdla sadam',
+                x: 435,
+                z: -245,
+                dockRadius: 68,
+                exitHeading: -Math.PI * 0.45
+            }
+        };
+
+        const seaWorldGroup = new THREE.Group();
+        scene.add(seaWorldGroup);
+
+        function buildHiiumaa3DWorld() {
+            function makeIslandMesh(points, heightY, colorHex) {
+                const shape = new THREE.Shape();
+                points.forEach((p, idx) => {
+                    // Shape X -> World X, Shape Y -> -World Z (pärast rotateX(-PI/2))
+                    if (idx === 0) shape.moveTo(p.x, -p.z);
+                    else shape.lineTo(p.x, -p.z);
+                });
+                shape.closePath();
+
+                const extrude = new THREE.ExtrudeGeometry(shape, {
+                    depth: heightY,
+                    bevelEnabled: true,
+                    bevelThickness: 2.2,
+                    bevelSize: 6.5,
+                    bevelSegments: 2
+                });
+                extrude.rotateX(-Math.PI / 2);
+
+                const mat = new THREE.MeshStandardMaterial({
+                    color: colorHex,
+                    roughness: 0.85
+                });
+                const m = new THREE.Mesh(extrude, mat);
+                m.receiveShadow = true;
+                m.castShadow = true;
+                return m;
+            }
+
+            // Liivane rannariba ja roheline männimetsane maapind
+            const hiiumaaBeach = makeIslandMesh(HIIUMAA_COAST, 1.4, 0xd6c79c);
+            seaWorldGroup.add(hiiumaaBeach);
+
+            const hiiumaaForestBase = makeIslandMesh(HIIUMAA_COAST, 4.2, 0x2d6a4f);
+            hiiumaaForestBase.scale.set(0.965, 1, 0.965);
+            hiiumaaForestBase.position.set(12, 0.5, -2);
+            seaWorldGroup.add(hiiumaaForestBase);
+
+            // Kõpu kõrgendik läänes
+            const kopuHill = new THREE.Mesh(
+                new THREE.ConeGeometry(85, 22, 16),
+                new THREE.MeshStandardMaterial({ color: 0x1b4332, roughness: 0.9 })
+            );
+            kopuHill.position.set(-490, 14, -15);
+            seaWorldGroup.add(kopuHill);
+
+            // Kassari ja Sääretirp
+            const kassariMesh = makeIslandMesh(KASSARI_COAST, 2.6, 0x40916c);
+            seaWorldGroup.add(kassariMesh);
+
+            // Männipuud Hiiumaal ja Kassaril
+            const pineTrunkMat = new THREE.MeshStandardMaterial({ color: 0x5c2e14, roughness: 0.9 });
+            const pineLeafMat = new THREE.MeshStandardMaterial({ color: 0x1b4332, roughness: 0.85 });
+
+            function addPineTree(tx, ty, tz, scale) {
+                const g = new THREE.Group();
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.6, 5, 7), pineTrunkMat);
+                trunk.position.y = 2.5;
+                g.add(trunk);
+
+                for (let k = 0; k < 3; k++) {
+                    const cone = new THREE.Mesh(new THREE.ConeGeometry(3.2 - k * 0.65, 4.2, 8), pineLeafMat);
+                    cone.position.y = 5.5 + k * 2.4;
+                    g.add(cone);
+                }
+                g.position.set(tx, ty, tz);
+                g.scale.setScalar(scale);
+                seaWorldGroup.add(g);
+            }
+
+            const treeSpots = [
+                [-440, 12, -25], [-360, 5, -50], [-210, 5, -60], [-40, 5, -180],
+                [135, 5, -440], [155, 5, -340], [280, 5, -160], [540, 5, -130],
+                [710, 5, 20], [780, 5, 190], [640, 5, 310], [420, 5, 260],
+                [180, 5, 270], [-20, 5, 360], [-190, 5, 290], [-300, 5, 140],
+                [390, 3, 490], [490, 3, 505]
+            ];
+            treeSpots.forEach((sp, i) => addPineTree(sp[0], sp[1], sp[2], 1.6 + (i % 3) * 0.4));
+
+            // Kõpu tuletorn (massiivne neljatahuline valge tugipiilaritega torn)
+            const kopuTower = new THREE.Group();
+            kopuTower.position.set(-510, 24, -15);
+            const whiteStone = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+            const redRoof = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
+            const coreShaft = new THREE.Mesh(new THREE.BoxGeometry(9, 26, 9), whiteStone);
+            coreShaft.position.y = 13;
+            kopuTower.add(coreShaft);
+            const buttress1 = new THREE.Mesh(new THREE.BoxGeometry(15, 20, 5), whiteStone);
+            buttress1.position.y = 10;
+            kopuTower.add(buttress1);
+            const buttress2 = new THREE.Mesh(new THREE.BoxGeometry(5, 20, 15), whiteStone);
+            buttress2.position.y = 10;
+            kopuTower.add(buttress2);
+            const lantern = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 4.5, 12), redRoof);
+            lantern.position.y = 28;
+            kopuTower.add(lantern);
+            seaWorldGroup.add(kopuTower);
+
+            // Tahkuna tuletorn (kõrge sale valge torn põhjatipus)
+            const tahkunaTower = new THREE.Group();
+            tahkunaTower.position.set(145, 5, -555);
+            const tShaft = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 4.2, 34, 14), whiteStone);
+            tShaft.position.y = 17;
+            tahkunaTower.add(tShaft);
+            const tTop = new THREE.Mesh(new THREE.SphereGeometry(3.2, 12, 12), redRoof);
+            tTop.position.y = 35;
+            tahkunaTower.add(tTop);
+            seaWorldGroup.add(tahkunaTower);
+
+            // Sadamate sissesõidupoid ja helendavad sildumisrõngad merel
+            Object.values(HARBOR_LOCATIONS).forEach((h) => {
+                const ring = new THREE.Mesh(
+                    new THREE.RingGeometry(h.dockRadius - 3, h.dockRadius, 36),
+                    new THREE.MeshBasicMaterial({
+                        color: 0xfacc15,
+                        side: THREE.DoubleSide,
+                        transparent: true,
+                        opacity: 0.72
+                    })
+                );
+                ring.rotation.x = -Math.PI / 2;
+                ring.position.set(h.x, 0.35, h.z);
+                seaWorldGroup.add(ring);
+
+                // Punane ja roheline faarvaatri poi
+                [-14, 14].forEach((offset, idx) => {
+                    const buoy = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.9, 1.3, 4.2, 10),
+                        new THREE.MeshStandardMaterial({ color: idx === 0 ? 0xef4444 : 0x22c55e })
+                    );
+                    buoy.position.set(h.x + offset, 1.8, h.z);
+                    seaWorldGroup.add(buoy);
+                });
+            });
+        }
+        buildHiiumaa3DWorld();
+
+        // --- 9. DETAILSED 3D SADAMAD (ORJAKU & KÄRDLA) KÕNDIMISEKS ---
+        const harborWorldGroup = new THREE.Group();
+        harborWorldGroup.visible = false;
+        scene.add(harborWorldGroup);
+
+        let harborWalkZones = []; // Kõnnitavad ristkülikud { minX, maxX, minZ, maxZ }
+        let harborInteractables = []; // Inimesed ja vaatamisväärsused
+        let harborNpcRigs = []; // Animeeritavad 3D tegelased
+
+        function clearHarborWorld() {
+            while (harborWorldGroup.children.length > 0) {
+                harborWorldGroup.remove(harborWorldGroup.children[0]);
+            }
+            harborWalkZones = [];
+            harborInteractables = [];
+            harborNpcRigs = [];
+        }
+
+        function addPierSegment(x, z, w, d, isStone = false) {
+            const mat = isStone
+                ? new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.88 })
+                : new THREE.MeshStandardMaterial({ map: pierWoodTexture, roughness: 0.72 });
+
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 1.4, d), mat);
+            mesh.position.set(x, 0.55, z);
+            mesh.receiveShadow = true;
+            mesh.castShadow = true;
+            harborWorldGroup.add(mesh);
+
+            // Pollarid (kinnituspostid) kai ääres
+            if (!isStone) {
+                const bollardMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6 });
+                for (let bz = z - d / 2 + 2; bz <= z + d / 2 - 2; bz += 8) {
+                    const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.55, 10), bollardMat);
+                    b1.position.set(x - w / 2 + 0.35, 1.45, bz);
+                    harborWorldGroup.add(b1);
+                }
+            }
+
+            harborWalkZones.push({
+                minX: x - w / 2 + 0.45,
+                maxX: x + w / 2 - 0.45,
+                minZ: z - d / 2 + 0.45,
+                maxZ: z + d / 2 - 0.45
+            });
+        }
+
+        function addHarborTree(x, z, isJuniper = false) {
+            const g = new THREE.Group();
+            if (isJuniper) {
+                const bush = new THREE.Mesh(
+                    new THREE.ConeGeometry(1.1, 3.2, 10),
+                    new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 })
+                );
+                bush.position.y = 2.6;
+                bush.castShadow = true;
+                g.add(bush);
+            } else {
+                const trunk = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.22, 0.32, 4.2, 8),
+                    new THREE.MeshStandardMaterial({ color: 0x5c2e14 })
+                );
+                trunk.position.y = 3.1;
+                g.add(trunk);
+
+                const crown = new THREE.Mesh(
+                    new THREE.ConeGeometry(2.1, 4.4, 10),
+                    new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.85 })
+                );
+                crown.position.y = 6.2;
+                crown.castShadow = true;
+                g.add(crown);
+            }
+            g.position.set(x, 0, z);
+            harborWorldGroup.add(g);
+        }
+
+        function buildDetailedHarbor(harborKey) {
+            clearHarborWorld();
+            activeHarborKey = harborKey;
+
+            // Sinu sildunud 3D purjekas kai kõrval!
+            const mooredBoat = buildRealisticSailboat();
+            // Langeta purjed sadamas seismisel
+            mooredBoat.mainSailMesh.visible = false;
+            mooredBoat.jibMesh.visible = false;
+            mooredBoat.helmsman.root.visible = false; // Roolimees astus ise kaile!
+            mooredBoat.root.position.set(-4.2, 0.05, 8);
+            mooredBoat.root.rotation.y = Math.PI;
+            harborWorldGroup.add(mooredBoat.root);
+
+            if (harborKey === 'orjaku') {
+                // --- ORJAKU SADAM ---
+                // Rannaplats ja roheline kadakane kallas
+                const shore = new THREE.Mesh(
+                    new THREE.BoxGeometry(56, 1.8, 28),
+                    new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 0.9 })
+                );
+                shore.position.set(4, 0.45, -18);
+                shore.receiveShadow = true;
+                harborWorldGroup.add(shore);
+
+                const gravelPlaza = new THREE.Mesh(
+                    new THREE.BoxGeometry(46, 0.2, 20),
+                    new THREE.MeshStandardMaterial({ color: 0xd6c7b2, roughness: 0.85 })
+                );
+                gravelPlaza.position.set(4, 1.32, -16);
+                gravelPlaza.receiveShadow = true;
+                harborWorldGroup.add(gravelPlaza);
+
+                harborWalkZones.push({ minX: -20, maxX: 28, minZ: -28, maxZ: -5 });
+
+                // Puidust paadisillad
+                addPierSegment(0, 6, 4.4, 24, false);     // Peamine paadisild (purjeka kai)
+                addPierSegment(14, 4, 4.2, 20, false);    // Kalurikai
+                addPierSegment(24, -1, 3.2, 16, false);   // Laudtee linnuvaatlustorni suunas
+
+                // Orjaku külamaja (punase katusega hubane sadamahoone)
+                const house = new THREE.Group();
+                const walls = new THREE.Mesh(
+                    new THREE.BoxGeometry(11, 4.2, 7.5),
+                    new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 })
+                );
+                walls.position.y = 3.4;
+                walls.castShadow = true;
+                house.add(walls);
+
+                const roof = new THREE.Mesh(
+                    new THREE.ConeGeometry(8.5, 3.2, 4),
+                    new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.6 })
+                );
+                roof.rotation.y = Math.PI / 4;
+                roof.position.y = 7.0;
+                roof.castShadow = true;
+                house.add(roof);
+                house.position.set(-4, 0, -21);
+                harborWorldGroup.add(house);
+
+                // Orjaku linnuvaatlustorn
+                const tower = new THREE.Group();
+                const woodMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 });
+                [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]].forEach((p) => {
+                    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 9.5, 8), woodMat);
+                    leg.position.set(p[0], 5.5, p[1]);
+                    leg.castShadow = true;
+                    tower.add(leg);
+                });
+                const platform = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.3, 4.4), woodMat);
+                platform.position.y = 9.2;
+                tower.add(platform);
+                const towerRoof = new THREE.Mesh(
+                    new THREE.ConeGeometry(3.4, 2.0, 4),
+                    new THREE.MeshStandardMaterial({ color: 0x451a03 })
+                );
+                towerRoof.rotation.y = Math.PI / 4;
+                towerRoof.position.y = 11.4;
+                tower.add(towerRoof);
+                tower.position.set(24, 0, 8.5);
+                harborWorldGroup.add(tower);
+
+                // Kuldne roostik vees
+                const reedMat = new THREE.MeshStandardMaterial({ color: 0xca8a04, roughness: 0.8 });
+                for (let rx = 5; rx <= 21; rx += 1.4) {
+                    for (let rz = -3; rz <= 12; rz += 1.6) {
+                        if (Math.abs(rx - 14) < 3.0) continue;
+                        const reed = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 2.3, 5), reedMat);
+                        reed.position.set(rx + Math.sin(rz) * 0.3, 0.9, rz);
+                        harborWorldGroup.add(reed);
+                    }
+                }
+
+                // Kadakad ja männid
+                addHarborTree(-16, -24, true);
+                addHarborTree(10, -24, false);
+                addHarborTree(22, -22, true);
+
+                // Päris inimesed Orjaku sadamas: Kalur Jaan ja Liisa
+                const jaanRig = createRealisticPerson({
+                    jacket: 0xd97706,
+                    pants: 0x1e293b,
+                    hair: 0x94a3b8,
+                    cap: true,
+                    capColor: 0x78350f
+                });
+                jaanRig.root.position.set(14, 1.25, 9);
+                jaanRig.root.rotation.y = -Math.PI * 0.4;
+                harborWorldGroup.add(jaanRig.root);
+                harborNpcRigs.push({ rig: jaanRig, basePos: new THREE.Vector3(14, 1.25, 9) });
+
+                const liisaRig = createRealisticPerson({
+                    jacket: 0x16a34a,
+                    pants: 0x1e3a8a,
+                    hair: 0xfacc15,
+                    cap: false
+                });
+                liisaRig.root.position.set(3, 1.35, -13);
+                harborWorldGroup.add(liisaRig.root);
+                harborNpcRigs.push({ rig: liisaRig, basePos: new THREE.Vector3(3, 1.35, -13) });
+
+                harborInteractables = [
+                    {
+                        id: 'jaan',
+                        x: 14, z: 9, radius: 4.2,
+                        icon: '🧔‍♂️',
+                        title: 'Kalur Jaan',
+                        actionLabel: '💬 Räägi kalur Jaaniga',
+                        interact: () => {
+                            if (!story.hasSmokedFlounder && !story.deliveredFlounder) {
+                                openDialog('🧔‍♂️', 'Kalur Jaan',
+                                    '„Tere-tere, kapten! Just võtsin suitsuahjust kuldseid Hiiu lesti. Kui seilad ümber Hiiumaa Kärdla sadamasse, vii üks korvitäis sadamakapten Mardile! Ma kohendan seniks su purjeka plangud ka ära.“',
+                                    [
+                                        {
+                                            text: 'Võtan suitsulesta kaasa (kere 100%)',
+                                            primary: true,
+                                            onClick: () => {
+                                                story.hasSmokedFlounder = true;
+                                                hullHealth = 100;
+                                                audio.playChime();
+                                                updateHUD();
+                                                closeDialog();
+                                            }
+                                        },
+                                        { text: 'Hiljem ehk', primary: false, onClick: closeDialog }
+                                    ]
+                                );
+                            } else if (!story.deliveredFlounder) {
+                                openDialog('🧔‍♂️', 'Kalur Jaan',
+                                    '„Suitsulest on korvis soojas! Seila ümber saare Kärdla sadamasse ja anna see sadamakaptenile üle.“',
+                                    [{ text: 'Selge, teele!', primary: true, onClick: closeDialog }]
+                                );
+                            } else {
+                                openDialog('🧔‍♂️', 'Kalur Jaan',
+                                    '„Suur tänu, et lesta Kärdlasse viisid! Kapten Mart kiitis sind väga. Head pärituult!“',
+                                    [{ text: 'Aitäh, Jaan!', primary: true, onClick: closeDialog }]
+                                );
+                            }
+                        }
+                    },
+                    {
+                        id: 'orjaku_house',
+                        x: -4, z: -16, radius: 5.2,
+                        icon: '🏠',
+                        title: 'Orjaku külamaja',
+                        actionLabel: '🏠 Astu külamajja',
+                        interact: () => {
+                            const btns = [];
+                            if (!stamps.orjaku) {
+                                btns.push({
+                                    text: 'Kinnita Orjaku sadamapassi tempel!',
+                                    primary: true,
+                                    onClick: () => {
+                                        stamps.orjaku = true;
+                                        audio.playChime();
+                                        updateHUD();
+                                        closeDialog();
+                                    }
+                                });
+                            }
+                            btns.push({ text: 'Tagasi õue', primary: false, onClick: closeDialog });
+                            openDialog('🏠', 'Orjaku külamaja',
+                                stamps.orjaku
+                                    ? 'Hubane külamaja lõhnab kadaka ja kohvi järele. Orjaku sadama tempel on sul juba passis olemas!'
+                                    : 'Tere tulemast Orjaku sadamasse! Sadamapassi laud ootab sind kohe ukse kõrval.',
+                                btns
+                            );
+                        }
+                    },
+                    {
+                        id: 'birdtower',
+                        x: 24, z: 6, radius: 4.5,
+                        icon: '🔭',
+                        title: 'Orjaku linnuvaatlustorn',
+                        actionLabel: '🔭 Vaata tornist lahele',
+                        interact: () => {
+                            story.orjakuTowerVisited = true;
+                            audio.playSeagull();
+                            updateHUD();
+                            openDialog('🔭', 'Orjaku linnuvaatlustorn',
+                                'Tornist avaneb avar vaade üle kuldse roostiku, Käina lahe ja Kassari laidude. Näed merikotkast liuglemas üle vee!',
+                                [{ text: 'Lasku alla', primary: true, onClick: closeDialog }]
+                            );
+                        }
+                    },
+                    {
+                        id: 'liisa',
+                        x: 3, z: -13, radius: 4.0,
+                        icon: '👩',
+                        title: 'Purjetaja Liisa',
+                        actionLabel: '💬 Räägi Liisaga',
+                        interact: () => {
+                            openDialog('👩', 'Purjetaja Liisa',
+                                '„Kui siit Orjakust lõuna poole välja seilad, hoia Sääretirbi kruusasäärest kenasti eemale – seal läheb vesi kiiresti madalaks!“',
+                                [{ text: 'Aitäh hea nõu eest!', primary: true, onClick: closeDialog }]
+                            );
+                        }
+                    }
+                ];
+
+                walkState.x = 0;
+                walkState.z = 8;
+                walkState.facing = Math.PI;
+
+            } else {
+                // --- KÄRDLA SADAM ---
+                const shore = new THREE.Mesh(
+                    new THREE.BoxGeometry(60, 1.8, 28),
+                    new THREE.MeshStandardMaterial({ color: 0x365314, roughness: 0.9 })
+                );
+                shore.position.set(6, 0.45, -18);
+                shore.receiveShadow = true;
+                harborWorldGroup.add(shore);
+
+                const promenade = new THREE.Mesh(
+                    new THREE.BoxGeometry(50, 0.2, 20),
+                    new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.8 })
+                );
+                promenade.position.set(6, 1.32, -16);
+                promenade.receiveShadow = true;
+                harborWorldGroup.add(promenade);
+
+                harborWalkZones.push({ minX: -20, maxX: 32, minZ: -28, maxZ: -5 });
+
+                // Jahisadama ujuvkaid ja pikad graniitmuulid
+                addPierSegment(0, 6, 4.4, 24, false);     // Külaliskai (purjeka koht)
+                addPierSegment(15, 5, 4.4, 22, false);    // Teine ujuvkai
+                addPierSegment(-15, 4, 4.0, 26, true);    // Läänemuul (kivimuul)
+                addPierSegment(28, 4, 4.0, 26, true);     // Idamuul (kivimuul)
+
+                // Kärdla sadamahoone ja Resto Kuur
+                const harborBldg = new THREE.Group();
+                const bWalls = new THREE.Mesh(
+                    new THREE.BoxGeometry(13, 4.5, 8),
+                    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
+                );
+                bWalls.position.y = 3.5;
+                bWalls.castShadow = true;
+                harborBldg.add(bWalls);
+
+                const bGlass = new THREE.Mesh(
+                    new THREE.BoxGeometry(11, 2.4, 8.15),
+                    new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.15, metalness: 0.6 })
+                );
+                bGlass.position.y = 3.3;
+                harborBldg.add(bGlass);
+                harborBldg.position.set(16, 0, -21);
+                harborWorldGroup.add(harborBldg);
+
+                // Kärdla meteoriidikraatri mudel ja infotahvel
+                const craterGroup = new THREE.Group();
+                const rim = new THREE.Mesh(
+                    new THREE.TorusGeometry(2.1, 0.45, 10, 24),
+                    new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.9 })
+                );
+                rim.rotation.x = Math.PI / 2;
+                rim.position.y = 1.6;
+                craterGroup.add(rim);
+                craterGroup.position.set(-6, 0, -14);
+                harborWorldGroup.add(craterGroup);
+
+                addHarborTree(-16, -24, false);
+                addHarborTree(4, -24, false);
+                addHarborTree(27, -23, true);
+
+                // Päris inimesed Kärdla sadamas: Sadamakapten Mart ja Külaline Andres
+                const martRig = createRealisticPerson({
+                    jacket: 0x0f172a,
+                    pants: 0xf8fafc,
+                    hair: 0xcbd5e1,
+                    cap: true,
+                    capColor: 0xffffff
+                });
+                martRig.root.position.set(15, 1.25, 7);
+                martRig.root.rotation.y = -Math.PI * 0.5;
+                harborWorldGroup.add(martRig.root);
+                harborNpcRigs.push({ rig: martRig, basePos: new THREE.Vector3(15, 1.25, 7) });
+
+                const andresRig = createRealisticPerson({
+                    jacket: 0xdc2626,
+                    pants: 0x1e3a8a,
+                    hair: 0x451a03,
+                    cap: false
+                });
+                andresRig.root.position.set(-15, 1.25, 12);
+                harborWorldGroup.add(andresRig.root);
+                harborNpcRigs.push({ rig: andresRig, basePos: new THREE.Vector3(-15, 1.25, 12) });
+
+                harborInteractables = [
+                    {
+                        id: 'mart',
+                        x: 15, z: 7, radius: 4.5,
+                        icon: '👨‍✈️',
+                        title: 'Sadamakapten Mart',
+                        actionLabel: '💬 Räägi kapten Mardiga',
+                        interact: () => {
+                            const btns = [];
+                            if (!stamps.kardla) {
+                                btns.push({
+                                    text: 'Võta Kärdla sadamapassi tempel!',
+                                    primary: true,
+                                    onClick: () => {
+                                        stamps.kardla = true;
+                                        audio.playChime();
+                                        updateHUD();
+                                        closeDialog();
+                                    }
+                                });
+                            }
+                            if (story.hasSmokedFlounder && !story.deliveredFlounder) {
+                                btns.push({
+                                    text: 'Anna üle kalur Jaani suitsulest!',
+                                    primary: true,
+                                    onClick: () => {
+                                        story.deliveredFlounder = true;
+                                        hullHealth = 100;
+                                        audio.playChime();
+                                        updateHUD();
+                                        closeDialog();
+                                    }
+                                });
+                            }
+                            btns.push({ text: 'Head päeva, kapten!', primary: false, onClick: closeDialog });
+
+                            let msg = '„Tere tulemast Kärdla sadamasse! Meie pikkade graniitmuulide taga on alati turvaline varjupaik.“';
+                            if (story.hasSmokedFlounder && !story.deliveredFlounder) {
+                                msg += ' „Kas tõid tõesti Orjakust värsket suitsulesta? Suur tänu!“';
+                            }
+                            openDialog('👨‍✈️', 'Sadamakapten Mart', msg, btns);
+                        }
+                    },
+                    {
+                        id: 'crater',
+                        x: -6, z: -14, radius: 4.5,
+                        icon: '☄️',
+                        title: 'Kärdla meteoriidikraater',
+                        actionLabel: '☄️ Uuri kraatri mudelit',
+                        interact: () => {
+                            story.kardlaCraterVisited = true;
+                            audio.playChime();
+                            updateHUD();
+                            openDialog('☄️', 'Kärdla meteoriidikraater (455 mln a)',
+                                'Kärdla linn asub hiiglaslikus 4-kilomeetrise läbimõõduga meteoriidikraatris. Tänu kraatri ringvallile voolavad siin kuulsad puhta veega arteesiakaevud!',
+                                [{ text: 'Põnev teadmine!', primary: true, onClick: closeDialog }]
+                            );
+                        }
+                    },
+                    {
+                        id: 'andres',
+                        x: -15, z: 12, radius: 4.2,
+                        icon: '🧳',
+                        title: 'Külaline Andres',
+                        actionLabel: '💬 Räägi Andresega',
+                        interact: () => {
+                            openDialog('🧳', 'Külaline Andres',
+                                '„Jalutasin just läänemuuli tippu merd vaatama. Sinu puupurjekas näeb siin jahisadamas tõeliselt uhke välja!“',
+                                [{ text: 'Tänan! Head jalutuskäiku!', primary: true, onClick: closeDialog }]
+                            );
+                        }
+                    }
+                ];
+
+                walkState.x = 0;
+                walkState.z = 8;
+                walkState.facing = Math.PI;
+            }
+        }
+
+        // Mängija tegelane sadamas jalutamiseks
+        const playerSailor = createRealisticPerson({
+            jacket: 0x0284c7,
+            pants: 0xf1f5f9,
+            cap: true,
+            capColor: 0xffffff
+        });
+        playerSailor.root.visible = false;
+        scene.add(playerSailor.root);
+
+        // --- 10. REŽIIMIDE VAHETUS (MERI <-> SADAM) ---
+        function enterHarborMode(harborKey) {
+            audio.unlock();
+            audio.playHarborBell();
+            audio.setSeaLevel(0.15);
+
+            buildDetailedHarbor(harborKey);
+            seaWorldGroup.visible = false;
+            playerBoat.root.visible = false;
+            harborWorldGroup.visible = true;
+            playerSailor.root.visible = true;
+
+            gameMode = MODE.HARBOR;
+            document.getElementById('dock-btn').style.display = 'none';
+            document.getElementById('sea-controls').style.display = 'none';
+            document.getElementById('harbor-controls').style.display = 'flex';
+            document.getElementById('minimap-canvas').style.display = 'none';
+            document.getElementById('card-trim').style.display = 'none';
+            document.getElementById('btn-cam').style.display = 'none';
+
+            updateHUD();
+        }
+
+        function leaveHarborMode() {
+            closeDialog();
+            audio.playHarborBell();
+
+            const h = HARBOR_LOCATIONS[activeHarborKey];
+            boatState.x = h.x + Math.cos(h.exitHeading) * 38;
+            boatState.z = h.z + Math.sin(h.exitHeading) * 38;
+            boatState.heading = h.exitHeading;
+            boatState.speed = 6.5;
+
+            harborWorldGroup.visible = false;
+            playerSailor.root.visible = false;
+            seaWorldGroup.visible = true;
+            playerBoat.root.visible = true;
+
+            gameMode = MODE.SEA;
+            activeHarborKey = null;
+            controls.joyActive = false;
+            controls.joyX = 0;
+            controls.joyZ = 0;
+
+            document.getElementById('harbor-controls').style.display = 'none';
+            document.getElementById('sea-controls').style.display = 'flex';
+            document.getElementById('minimap-canvas').style.display = 'block';
+            document.getElementById('card-trim').style.display = 'flex';
+            document.getElementById('btn-cam').style.display = 'flex';
+
+            updateHUD();
+        }
+
+        // --- 11. DIALOOGID JA HUD UUENDAMINE ---
+        function openDialog(icon, title, text, buttons) {
+            document.getElementById('dlg-icon').textContent = icon;
+            document.getElementById('dlg-title').textContent = title;
+            document.getElementById('dlg-body').textContent = text;
+
+            const wrap = document.getElementById('dlg-btns');
+            wrap.innerHTML = '';
+            buttons.forEach((b) => {
+                const btn = document.createElement('button');
+                btn.className = b.primary ? 'd-btn' : 'd-btn sec';
+                btn.textContent = b.text;
+                btn.addEventListener('click', b.onClick);
+                wrap.appendChild(btn);
+            });
+            document.getElementById('dialog-overlay').classList.remove('hidden');
+        }
+
+        function closeDialog() {
+            document.getElementById('dialog-overlay').classList.add('hidden');
+        }
+
+        function updateHUD() {
+            document.getElementById('badge-orjaku').classList.toggle('done', stamps.orjaku);
+            document.getElementById('badge-kardla').classList.toggle('done', stamps.kardla);
+
+            const hullEl = document.getElementById('val-hull');
+            hullEl.textContent = `${Math.round(hullHealth)}%`;
+            hullEl.className = hullHealth > 40 ? 'hud-val good' : 'hud-val warn';
+
+            const speedEl = document.getElementById('val-speed');
+            if (gameMode === MODE.SEA) {
+                const knots = (boatState.speed * 0.72).toFixed(1);
+                speedEl.textContent = `${knots} sõlme`;
+            } else {
+                speedEl.textContent = 'Sadamas';
+            }
+
+            const trimFill = document.getElementById('trim-bar-fill');
+            trimFill.style.width = `${Math.round(boatState.sailTrim * 100)}%`;
+
+            const toast = document.getElementById('quest-toast');
+            if (gameMode === MODE.HARBOR) {
+                const hName = HARBOR_LOCATIONS[activeHarborKey].name;
+                toast.textContent = `📍 ${hName}: Kõnni kail, räägi inimestega või astu tagasi purjekale.`;
+            } else if (stamps.orjaku && stamps.kardla && story.visitedQuarters.size >= 4) {
+                toast.textContent = '🏆 Oled seilanud ümber Hiiumaa ja kogunud mõlemad sadamatemplid!';
+            } else if (story.hasSmokedFlounder && !story.deliveredFlounder) {
+                toast.textContent = '🐟 Vii kalur Jaani värske suitsulest Kärdla sadamakapten Mardile!';
+            } else if (!stamps.orjaku && !stamps.kardla) {
+                toast.textContent = '🧭 Seila ümber Hiiumaa ning sildu Orjaku ja Kärdla sadamates!';
+            } else if (!stamps.kardla) {
+                toast.textContent = '🧭 Seila põhja poole Kärdla sadamasse ja kogu Kärdla tempel!';
+            } else if (!stamps.orjaku) {
+                toast.textContent = '🧭 Seila lõuna poole Orjaku sadamasse ja kogu Orjaku tempel!';
+            } else {
+                toast.textContent = `🧭 Hiiumaa ringreis: läbitud ${story.visitedQuarters.size}/4 ilmakaart`;
+            }
+        }
+
+        // --- 12. KOKKUPÕRKE KONTROLL MEREL ---
+        function pointInPolyXZ(px, pz, poly) {
+            let inside = false;
+            for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+                const xi = poly[i].x, zi = poly[i].z;
+                const xj = poly[j].x, zj = poly[j].z;
+                const intersect = ((zi > pz) !== (zj > pz)) &&
+                    (px < (xj - xi) * (pz - zi) / ((zj - zi) || 0.0001) + xi);
+                if (intersect) inside = !inside;
+            }
+            return inside;
+        }
+
+        function isGroundedAt(x, z) {
+            return pointInPolyXZ(x, z, HIIUMAA_COAST) || pointInPolyXZ(x, z, KASSARI_COAST);
+        }
+
+        // --- 13. SISENDITE SIDUMINE (Puude + Klaviatuur) ---
+        function bindHold(id, key) {
+            const el = document.getElementById(id);
+            const onDown = (e) => {
+                if (e.cancelable) e.preventDefault();
+                audio.unlock();
+                controls[key] = true;
+                el.classList.add('pressed');
+            };
+            const onUp = (e) => {
+                if (e && e.cancelable) e.preventDefault();
+                controls[key] = false;
+                el.classList.remove('pressed');
+            };
+            el.addEventListener('touchstart', onDown, { passive: false });
+            el.addEventListener('touchend', onUp, { passive: false });
+            el.addEventListener('touchcancel', onUp, { passive: false });
+            el.addEventListener('mousedown', onDown);
+            window.addEventListener('mouseup', () => {
+                if (controls[key]) onUp();
+            });
+        }
+
+        bindHold('btn-left', 'left');
+        bindHold('btn-right', 'right');
+        bindHold('btn-trim-in', 'trimIn');
+        bindHold('btn-trim-out', 'trimOut');
+
+        // Virtuaalne juhtkang sadamas
+        const joyBase = document.getElementById('joystick-base');
+        const joyStick = document.getElementById('joystick-stick');
+
+        function moveJoy(clientX, clientY) {
+            const r = joyBase.getBoundingClientRect();
+            const cx = r.left + r.width / 2;
+            const cy = r.top + r.height / 2;
+            const maxR = r.width * 0.36;
+            let dx = clientX - cx;
+            let dy = clientY - cy;
+            const dist = Math.hypot(dx, dy);
+            if (dist > maxR) {
+                dx = (dx / dist) * maxR;
+                dy = (dy / dist) * maxR;
+            }
+            joyStick.style.transform = `translate(${dx}px, ${dy}px)`;
+            controls.joyX = dx / maxR;
+            controls.joyZ = dy / maxR;
+        }
+
+        joyBase.addEventListener('touchstart', (e) => {
+            if (e.cancelable) e.preventDefault();
+            audio.unlock();
+            const t = e.changedTouches[0];
+            controls.joyActive = true;
+            controls.joyTouchId = t.identifier;
+            moveJoy(t.clientX, t.clientY);
+        }, { passive: false });
+
+        window.addEventListener('touchmove', (e) => {
+            if (!controls.joyActive) return;
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const t = e.changedTouches[i];
+                if (t.identifier === controls.joyTouchId) moveJoy(t.clientX, t.clientY);
+            }
+        }, { passive: false });
+
+        window.addEventListener('touchend', (e) => {
+            if (!controls.joyActive) return;
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === controls.joyTouchId) {
+                    controls.joyActive = false;
+                    controls.joyTouchId = null;
+                    controls.joyX = 0;
+                    controls.joyZ = 0;
+                    joyStick.style.transform = 'translate(0px, 0px)';
+                }
+            }
+        });
+
+        joyBase.addEventListener('mousedown', (e) => {
+            audio.unlock();
+            controls.joyActive = true;
+            moveJoy(e.clientX, e.clientY);
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (controls.joyActive && controls.joyTouchId === null) moveJoy(e.clientX, e.clientY);
+        });
+        window.addEventListener('mouseup', () => {
+            if (controls.joyActive && controls.joyTouchId === null) {
+                controls.joyActive = false;
+                controls.joyX = 0;
+                controls.joyZ = 0;
+                joyStick.style.transform = 'translate(0px, 0px)';
+            }
+        });
+
+        // UI nuppude sündmused
+        document.getElementById('btn-start').addEventListener('click', () => {
+            audio.unlock();
+            document.getElementById('start-overlay').classList.add('hidden');
+            gameMode = MODE.SEA;
+            updateHUD();
+        });
+
+        document.getElementById('btn-rescue').addEventListener('click', () => {
+            audio.unlock();
+            hullHealth = 100;
+            document.getElementById('rescue-overlay').classList.add('hidden');
+            const dOrj = Math.hypot(boatState.x - HARBOR_LOCATIONS.orjaku.x, boatState.z - HARBOR_LOCATIONS.orjaku.z);
+            const dKar = Math.hypot(boatState.x - HARBOR_LOCATIONS.kardla.x, boatState.z - HARBOR_LOCATIONS.kardla.z);
+            enterHarborMode(dOrj < dKar ? 'orjaku' : 'kardla');
+        });
+
+        document.getElementById('btn-cam').addEventListener('click', () => {
+            camViewIdx = (camViewIdx + 1) % CAM_VIEWS.length;
+        });
+
+        document.getElementById('btn-sound').addEventListener('click', () => audio.toggle());
+
+        document.getElementById('dock-btn').addEventListener('click', () => {
+            for (const h of Object.values(HARBOR_LOCATIONS)) {
+                if (Math.hypot(boatState.x - h.x, boatState.z - h.z) <= h.dockRadius) {
+                    enterHarborMode(h.key);
+                    break;
+                }
+            }
+        });
+
+        let currentNearbySpot = null;
+        document.getElementById('btn-talk').addEventListener('click', () => {
+            if (gameMode === MODE.HARBOR && currentNearbySpot) {
+                currentNearbySpot.interact();
+            }
+        });
+
+        document.getElementById('btn-board').addEventListener('click', () => {
+            if (gameMode === MODE.HARBOR) leaveHarborMode();
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { controls.left = true; controls.keyLeft = true; }
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { controls.right = true; controls.keyRight = true; }
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { controls.trimIn = true; controls.keyUp = true; }
+            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { controls.trimOut = true; controls.keyDown = true; }
+            if (e.key === 'c' || e.key === 'C') { camViewIdx = (camViewIdx + 1) % CAM_VIEWS.length; }
+            if (e.code === 'Space' || e.key === 'e' || e.key === 'E') {
+                if (!document.getElementById('dialog-overlay').classList.contains('hidden')) {
+                    closeDialog();
+                    return;
+                }
+                if (gameMode === MODE.HARBOR && currentNearbySpot) currentNearbySpot.interact();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { controls.left = false; controls.keyLeft = false; }
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { controls.right = false; controls.keyRight = false; }
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { controls.trimIn = false; controls.keyUp = false; }
+            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { controls.trimOut = false; controls.keyDown = false; }
+        });
+
+        // --- 14. MINIKAARDI RADAR ---
+        const miniCanvas = document.getElementById('minimap-canvas');
+        const mctx = miniCanvas.getContext('2d');
+
+        function drawMiniMap() {
+            const w = miniCanvas.width;
+            const h = miniCanvas.height;
+            mctx.clearRect(0, 0, w, h);
+
+            // Maailma piirid minikaardil: X [-720..1020], Z [-650..850]
+            const toMX = (wx) => ((wx + 720) / 1740) * w;
+            const toMZ = (wz) => ((wz + 650) / 1500) * h;
+
+            // Hiiumaa
+            mctx.fillStyle = '#34d399';
+            mctx.beginPath();
+            HIIUMAA_COAST.forEach((p, i) => {
+                if (i === 0) mctx.moveTo(toMX(p.x), toMZ(p.z));
+                else mctx.lineTo(toMX(p.x), toMZ(p.z));
+            });
+            mctx.closePath();
+            mctx.fill();
+
+            // Kassari
+            mctx.beginPath();
+            KASSARI_COAST.forEach((p, i) => {
+                if (i === 0) mctx.moveTo(toMX(p.x), toMZ(p.z));
+                else mctx.lineTo(toMX(p.x), toMZ(p.z));
+            });
+            mctx.closePath();
+            mctx.fill();
+
+            // Sadamad (Orjaku ja Kärdla)
+            Object.values(HARBOR_LOCATIONS).forEach((hb) => {
+                mctx.fillStyle = stamps[hb.key] ? '#4ade80' : '#facc15';
+                mctx.beginPath();
+                mctx.arc(toMX(hb.x), toMZ(hb.z), 5, 0, Math.PI * 2);
+                mctx.fill();
+            });
+
+            // Sinu purjeka suunanool
+            const bx = toMX(boatState.x);
+            const bz = toMZ(boatState.z);
+            mctx.save();
+            mctx.translate(bx, bz);
+            mctx.rotate(boatState.heading);
+            mctx.fillStyle = '#ffffff';
+            mctx.beginPath();
+            mctx.moveTo(8, 0);
+            mctx.lineTo(-5, -4);
+            mctx.lineTo(-3, 0);
+            mctx.lineTo(-5, 4);
+            mctx.closePath();
+            mctx.fill();
+            mctx.restore();
+
+            // Tuule suund üleval vasakul minikaardil
+            mctx.save();
+            mctx.translate(22, 22);
+            mctx.strokeStyle = 'rgba(186, 230, 253, 0.5)';
+            mctx.lineWidth = 2;
+            mctx.beginPath();
+            mctx.arc(0, 0, 13, 0, Math.PI * 2);
+            mctx.stroke();
+
+            mctx.rotate(windState.angle);
+            mctx.fillStyle = '#38bdf8';
+            mctx.beginPath();
+            mctx.moveTo(9, 0);
+            mctx.lineTo(-5, -4);
+            mctx.lineTo(-5, 4);
+            mctx.closePath();
+            mctx.fill();
+            mctx.restore();
+        }
+
+        // --- 15. PÕHIMÄNGUTSÜKKEL (3D FÜÜSIKA JA KAAMERA) ---
+        let lastTime = 0;
+        let wakeTimer = 0;
+
+        function updateSeaPhysics(time, dt) {
+            // Tuule sujuv muutumine
+            windState.timer -= dt;
+            if (windState.timer <= 0) {
+                windState.angle += (Math.random() - 0.5) * 0.7;
+                windState.timer = 16 + Math.random() * 10;
+            }
+
+            // Purjede trimmimine
+            if (controls.trimIn) boatState.sailTrim = Math.min(1.0, boatState.sailTrim + dt * 0.45);
+            if (controls.trimOut) boatState.sailTrim = Math.max(0.15, boatState.sailTrim - dt * 0.45);
+
+            // Rooli pööramine
+            const targetRudder = (controls.left ? -1 : 0) + (controls.right ? 1 : 0);
+            boatState.rudderAngle += (targetRudder - boatState.rudderAngle) * Math.min(1, dt * 6);
+            boatState.heading += boatState.rudderAngle * 0.85 * dt;
+
+            // Tuule nurk laeva suhtes (relAngle = 0 -> täpselt pärituul, PI -> vastutuul)
+            const relWind = Math.atan2(
+                Math.sin(boatState.heading - windState.angle),
+                Math.cos(boatState.heading - windState.angle)
+            );
+            const absRel = Math.abs(relWind);
+
+            // Purjetamise füüsika: külgtuul ja pakstaaktuul annavad suurima kiiruse
+            const windFactor = 0.35 + 0.65 * Math.sin(Math.min(Math.PI, absRel * 0.85 + 0.35));
+            const trimMatch = 1 - Math.abs(boatState.sailTrim - (1 - absRel / Math.PI) * 0.85) * 0.45;
+            const targetSpeed = (12.5 * windFactor * trimMatch) + 2.8;
+
+            boatState.speed += (targetSpeed - boatState.speed) * Math.min(1, dt * 1.6);
+
+            const prevX = boatState.x;
+            const prevZ = boatState.z;
+            boatState.x += Math.cos(boatState.heading) * boatState.speed * dt;
+            boatState.z += Math.sin(boatState.heading) * boatState.speed * dt;
+
+            if (boatState.bumpCooldown > 0) boatState.bumpCooldown = Math.max(0, boatState.bumpCooldown - dt);
+
+            // Madalikule / rannale sõidu kontroll
+            const bowX = boatState.x + Math.cos(boatState.heading) * 6.5;
+            const bowZ = boatState.z + Math.sin(boatState.heading) * 6.5;
+            if (isGroundedAt(bowX, bowZ) || isGroundedAt(boatState.x, boatState.z)) {
+                boatState.x = prevX - Math.cos(boatState.heading) * 2.5;
+                boatState.z = prevZ - Math.sin(boatState.heading) * 2.5;
+                boatState.speed = 1.5;
+                if (boatState.bumpCooldown <= 0) {
+                    boatState.bumpCooldown = 1.2;
+                    hullHealth = Math.max(0, hullHealth - 15);
+                    audio.playHullBump();
+                    updateHUD();
+                    if (hullHealth <= 0) {
+                        document.getElementById('rescue-overlay').classList.remove('hidden');
+                    }
+                }
+            }
+
+            // Märgi ümber Hiiumaa läbitud ilmakaared
+            if (boatState.x < -300) story.visitedQuarters.add('west');
+            if (boatState.z < -350) story.visitedQuarters.add('north');
+            if (boatState.x > 700) story.visitedQuarters.add('east');
+            if (boatState.z > 420) story.visitedQuarters.add('south');
+
+            // Aseta 3D purjekas veele koos kreeni ja lainetusega
+            playerBoat.root.position.set(boatState.x, 0.15 + Math.sin(time * 2.1) * 0.22, boatState.z);
+            // Three.js Y-pööre: vöör (+Z) suundub suunda (cos(heading), sin(heading))
+            playerBoat.root.rotation.y = Math.PI / 2 - boatState.heading;
+
+            // Kreen (heel) külgtuules ja laineõõtsumine
+            const windSide = Math.sin(windState.angle - boatState.heading);
+            const targetHeel = windSide * boatState.sailTrim * 0.24;
+            boatState.heelAngle += (targetHeel - boatState.heelAngle) * Math.min(1, dt * 3);
+            playerBoat.heelGroup.rotation.z = boatState.heelAngle + Math.sin(time * 1.8) * 0.025;
+            playerBoat.heelGroup.rotation.x = Math.cos(time * 2.2) * 0.025;
+
+            // Poomi, eespurje ja rooliratta liikumine
+            const boomSwing = (1.15 - boatState.sailTrim) * 0.95 * (windSide >= 0 ? 1 : -1);
+            playerBoat.boomGroup.rotation.y = boomSwing;
+            playerBoat.jibGroup.rotation.y = boomSwing * 0.7;
+            playerBoat.wheelGroup.rotation.z = -boatState.rudderAngle * 1.4;
+            playerBoat.helmsman.headPivot.rotation.y = -boatState.rudderAngle * 0.35;
+
+            // Valge kiiluvesi ahtri taga
+            wakeTimer -= dt;
+            if (wakeTimer <= 0 && boatState.speed > 3) {
+                wakeTimer = 0.14;
+                const sternX = boatState.x - Math.cos(boatState.heading) * 5.2;
+                const sternZ = boatState.z - Math.sin(boatState.heading) * 5.2;
+                spawnWakeFoam(sternX, sternZ, 0.9);
+            }
+
+            // Sadamasse sildumise nupu kuvamine
+            let nearH = null;
+            for (const h of Object.values(HARBOR_LOCATIONS)) {
+                if (Math.hypot(boatState.x - h.x, boatState.z - h.z) <= h.dockRadius) {
+                    nearH = h;
+                    break;
+                }
+            }
+            const dockBtn = document.getElementById('dock-btn');
+            if (nearH) {
+                dockBtn.style.display = 'block';
+                dockBtn.textContent = `⚓ Sildu: ${nearH.name}`;
+            } else {
+                dockBtn.style.display = 'none';
+            }
+
+            // Kaamera vaatenurgad merel
+            const viewMode = CAM_VIEWS[camViewIdx];
+            const fwdX = Math.cos(boatState.heading);
+            const fwdZ = Math.sin(boatState.heading);
+
+            if (viewMode === 'CHASE') {
+                const desiredPos = new THREE.Vector3(
+                    boatState.x - fwdX * 22,
+                    8.5,
+                    boatState.z - fwdZ * 22
+                );
+                camera.position.lerp(desiredPos, Math.min(1, dt * 5));
+                camera.lookAt(boatState.x + fwdX * 14, 3.2, boatState.z + fwdZ * 14);
+            } else if (viewMode === 'COCKPIT') {
+                // Esimene isik rooliratta taga
+                const eyePos = new THREE.Vector3(
+                    boatState.x - fwdX * 2.8,
+                    3.05,
+                    boatState.z - fwdZ * 2.8
+                );
+                camera.position.copy(eyePos);
+                camera.lookAt(boatState.x + fwdX * 30, 3.6, boatState.z + fwdZ * 30);
+            } else {
+                // Kõrge rannikuvaade üle saare ja purjeka
+                const desiredPos = new THREE.Vector3(
+                    boatState.x - fwdX * 52,
+                    34,
+                    boatState.z - fwdZ * 52
+                );
+                camera.position.lerp(desiredPos, Math.min(1, dt * 4));
+                camera.lookAt(boatState.x + fwdX * 10, 1.5, boatState.z + fwdZ * 10);
+            }
+
+            sunLight.position.set(boatState.x + 120, 180, boatState.z + 100);
+            sunLight.target.position.set(boatState.x, 0, boatState.z);
+
+            audio.setSeaLevel(boatState.speed / 16);
+            updateHUD();
+            drawMiniMap();
+        }
+
+        function updateHarborWalk(time, dt) {
+            const dlgOpen = !document.getElementById('dialog-overlay').classList.contains('hidden');
+            let mx = 0;
+            let mz = 0;
+
+            if (!dlgOpen) {
+                if (controls.joyActive) {
+                    mx = controls.joyX;
+                    mz = controls.joyZ;
+                } else {
+                    if (controls.keyLeft) mx -= 1;
+                    if (controls.keyRight) mx += 1;
+                    if (controls.keyUp) mz -= 1;
+                    if (controls.keyDown) mz += 1;
+                    const len = Math.hypot(mx, mz);
+                    if (len > 1) { mx /= len; mz /= len; }
+                }
+            }
+
+            const speed = 5.4;
+            const nx = walkState.x + mx * speed * dt;
+            const nz = walkState.z + mz * speed * dt;
+
+            const canWalk = (tx, tz) => harborWalkZones.some(
+                (z) => tx >= z.minX && tx <= z.maxX && tz >= z.minZ && tz <= z.maxZ
+            );
+
+            if (canWalk(nx, walkState.z)) walkState.x = nx;
+            if (canWalk(walkState.x, nz)) walkState.z = nz;
+
+            const mag = Math.hypot(mx, mz);
+            if (mag > 0.1) {
+                walkState.facing = Math.atan2(mx, mz);
+                walkState.walkCycle += dt * 11;
+                audio.stepCooldown -= dt;
+                if (audio.stepCooldown <= 0) {
+                    audio.playWoodFootstep();
+                    audio.stepCooldown = 0.34;
+                }
+            }
+
+            playerSailor.root.position.set(walkState.x, 1.25, walkState.z);
+            playerSailor.root.rotation.y = walkState.facing;
+            animatePersonWalk(playerSailor, walkState.walkCycle, mag);
+
+            // Animeeri ka sadama elanikke (hingamine ja pea pööramine mängija suunas)
+            for (const npc of harborNpcRigs) {
+                animatePersonWalk(npc.rig, 0, 0);
+                const toPlayer = Math.atan2(walkState.x - npc.basePos.x, walkState.z - npc.basePos.z);
+                const diff = Math.atan2(
+                    Math.sin(toPlayer - npc.rig.root.rotation.y),
+                    Math.cos(toPlayer - npc.rig.root.rotation.y)
+                );
+                npc.rig.headPivot.rotation.y = Math.max(-0.7, Math.min(0.7, diff));
+            }
+
+            // Leia lähim suhtluspunkt sadamas
+            currentNearbySpot = null;
+            let bestDist = Infinity;
+            for (const sp of harborInteractables) {
+                const d = Math.hypot(walkState.x - sp.x, walkState.z - sp.z);
+                if (d <= sp.radius && d < bestDist) {
+                    bestDist = d;
+                    currentNearbySpot = sp;
+                }
+            }
+
+            const talkBtn = document.getElementById('btn-talk');
+            if (currentNearbySpot) {
+                talkBtn.classList.add('talk-ready');
+                talkBtn.textContent = currentNearbySpot.actionLabel;
+            } else {
+                talkBtn.classList.remove('talk-ready');
+                talkBtn.textContent = '💬 Räägi / Uuri';
+            }
+
+            // Kolmanda isiku kaamera sadamas kõndiva meremehe taga
+            const camTargetPos = new THREE.Vector3(walkState.x, 6.8, walkState.z + 10.5);
+            camera.position.lerp(camTargetPos, Math.min(1, dt * 6));
+            camera.lookAt(walkState.x, 2.3, walkState.z - 2.0);
+
+            sunLight.position.set(walkState.x + 25, 45, walkState.z + 25);
+            sunLight.target.position.set(walkState.x, 0, walkState.z);
+        }
+
+        function animate(timestamp) {
+            if (!lastTime) lastTime = timestamp;
+            const dt = Math.min((timestamp - lastTime) / 1000, 0.08);
+            lastTime = timestamp;
+            const time = timestamp * 0.001;
+
+            if (gameMode === MODE.HARBOR) {
+                updateOceanAndWake(time, dt, 0, 0);
+                updateHarborWalk(time, dt);
+            } else {
+                updateOceanAndWake(time, dt, boatState.x, boatState.z);
+                if (gameMode === MODE.SEA) {
+                    updateSeaPhysics(time, dt);
+                } else {
+                    // Avakuva kaamera tiirleb sujuvalt purjeka ümber
+                    playerBoat.root.position.set(boatState.x, 0.2, boatState.z);
+                    camera.position.set(
+                        boatState.x + Math.cos(time * 0.25) * 24,
+                        8.5,
+                        boatState.z + Math.sin(time * 0.25) * 24
+                    );
+                    camera.lookAt(boatState.x, 3.5, boatState.z);
+                    drawMiniMap();
+                }
+            }
+
+            renderer.render(scene, camera);
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        window.onload = function () {
+            updateHUD();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
